@@ -5,6 +5,7 @@ Escrito em 22/12/2026, para funcionar sem a conversa que deu origem ao projeto. 
 - **Código:** <https://github.com/brunodomin76/csdrc-saco-cheio>, branch `main`
 - **Regras completas do sistema:** [`IMPLEMENTACAO.md`](IMPLEMENTACAO.md)
 - **Publicar na internet:** [`producao/README.md`](producao/README.md)
+- **Ambiente de teste no Umbrel e trabalho em dois:** [`producao/umbrel/README.md`](producao/umbrel/README.md)
 
 ## 1. Situação
 
@@ -154,7 +155,7 @@ Respondidas por você:
 
 - **A validade é obrigatória para todo produto**, mesmo coleira. Use uma data distante nesses casos.
 - **O Balcão pode receber fiado.** Mudar o limite continua só com a Gerência.
-- **O trabalho é feito direto na `main`.**
+- **Cada um trabalha na própria branch, e a `main` recebe por pull request.** Antes, o trabalho era direto na `main`; mudou porque agora ela vai para o Umbrel de teste.
 - **O sistema precisa rodar sem Docker.** Por isso o commit da branch `dev-luan`, de `pelezinho1023`, entrou na `main`, com correções.
 
 Tomadas durante o desenvolvimento. Se alguma não servir, é só pedir a mudança:
@@ -211,7 +212,7 @@ Abra uma conversa nova no Claude Code com o repositório `brunodomin76/csdrc-sac
 
 ```text
 Leia GUIA.md, IMPLEMENTACAO.md e README.md antes de começar. As seis etapas estão prontas.
-Trabalhe e envie direto na branch main. Responda em português, sem termos técnicos.
+Trabalhe numa branch nova e abra um pull request para a main. Responda em português, sem termos técnicos.
 Siga as regras do "Prompt base" do IMPLEMENTACAO.md, rode todos os testes no fim e diga
 o que não conseguiu conferir. Meu pedido: ...
 ```

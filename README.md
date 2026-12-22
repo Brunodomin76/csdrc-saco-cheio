@@ -10,6 +10,7 @@ Sistema web de gestão para loja de ração: estoque por lote e validade, vendas
 - `src/LojaRacao.Web/`: o sistema.
 - `testes/LojaRacao.Testes/`: testes automáticos, sobre um PostgreSQL real.
 - [`producao/`](producao/README.md): como publicar, atualizar, fazer backup e restaurar.
+- [`producao/umbrel/`](producao/umbrel/README.md): o ambiente de teste no Umbrel e como trabalhar em dois.
 - [`prototipo/index.html`](prototipo/index.html): protótipo navegável. Baixe e abra no navegador. Loja, pessoas, marcas e valores são fictícios, e nada fica salvo.
 - [`IMPLEMENTACAO.md`](IMPLEMENTACAO.md): regras, banco de dados, permissões, segurança, casos de teste e os prompts de cada etapa.
 
