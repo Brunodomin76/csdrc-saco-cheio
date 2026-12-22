@@ -555,4 +555,4 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 - [x] Etapa 3: vendas e caixa
 - [x] Etapa 4: clientes, fiado e entregas
 - [x] Etapa 5: início e financeiro
-- [ ] Etapa 6: produção
+- [x] Etapa 6: produção

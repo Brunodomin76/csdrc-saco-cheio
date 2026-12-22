@@ -2,12 +2,13 @@
 
 Sistema web de gestão para loja de ração: estoque por lote e validade, vendas a granel, clientes e pets, entregas, caixa e financeiro.
 
-**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco), a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa), a etapa 4 (clientes, pets, avisos de recompra, fiado e entregas) e a etapa 5 (início, financeiro e histórico). Falta a etapa 6, que prepara a publicação na internet.
+**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco), a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa), a etapa 4 (clientes, pets, avisos de recompra, fiado e entregas) e a etapa 5 (início, financeiro e histórico). Os arquivos para publicar na internet também estão prontos (etapa 6), mas o sistema ainda não foi publicado.
 
 ## O que há aqui
 
 - `src/LojaRacao.Web/`: o sistema.
 - `testes/LojaRacao.Testes/`: testes automáticos, sobre um PostgreSQL real.
+- [`producao/`](producao/README.md): como publicar, atualizar, fazer backup e restaurar.
 - [`prototipo/index.html`](prototipo/index.html): protótipo navegável. Baixe e abra no navegador. Loja, pessoas, marcas e valores são fictícios, e nada fica salvo.
 - [`IMPLEMENTACAO.md`](IMPLEMENTACAO.md): regras, banco de dados, permissões, segurança, casos de teste e os prompts de cada etapa.
 
@@ -80,6 +81,7 @@ dotnet test
 | `ConnectionStrings:Loja` | Banco do sistema |
 | `ConnectionStrings:LojaTeste` | Banco dos testes. Precisa se chamar `loja_teste` |
 | `Acesso:TentativasPorMinuto` | Envios aceitos em `/entrar` por endereço a cada minuto. Padrão: 10 |
+| `Chaves:Pasta` | Pasta das chaves que mantêm o login depois de reiniciar. Obrigatória em produção |
 | `Proxy:Enderecos` | IPs do proxy cujos cabeçalhos são aceitos. Vazio quando não há proxy |
 
 Senhas e chaves nunca entram no repositório: use `dotnet user-secrets` no desenvolvimento e variáveis de ambiente em produção (`ConnectionStrings__Loja`).
