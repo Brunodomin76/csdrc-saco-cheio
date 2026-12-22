@@ -1,0 +1,12 @@
+@page
+@model LojaRacao.Web.Pages.Configuracoes.IndexModel
+@{ ViewData["Title"] = "Configurações"; }
+<div class="head"><h1>Configurações</h1></div>
+<form method="post" class="estreito">
+    <label>Nome da loja<input asp-for="Nome" autocomplete="off"></label>
+    <label>Fuso horário<select asp-for="Fuso" asp-items="Model.Opcoes"></select></label>
+    <label>Desconto máximo do Balcão, em %<input asp-for="DescontoMaxPct" type="text" inputmode="decimal" autocomplete="off"></label>
+    <label>Prazo do fiado, em dias<input asp-for="PrazoFiadoDias" type="text" inputmode="numeric" autocomplete="off"></label>
+    <partial name="_Erros" />
+    <div><button class="p">Salvar</button></div>
+</form>

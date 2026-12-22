@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/LojaRacao.Web/LojaRacao.Web.csproj" />
+  <Project Path="testes/LojaRacao.Testes/LojaRacao.Testes.csproj" />
+</Solution>

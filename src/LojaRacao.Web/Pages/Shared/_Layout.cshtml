@@ -1,0 +1,42 @@
+@inject LojaRacao.Web.Modulos.Configuracoes.ServicoDaLoja Lojas
+@{
+    Layout = "_Documento";
+    var loja = await Lojas.ObterAsync();
+    var atual = Context.Request.Path.Value!.TrimEnd('/');
+    // Sem a segunda etapa, todo item do menu voltaria para a mesma tela.
+    var configurando = User.IsInRole(Cargos.Gerencia) && !User.HasClaim(c => c.Type == Declaracoes.DuasEtapas);
+}
+<div id="app">
+    <aside><div class="in">
+        <div class="logo"><partial name="_Saco" />@loja.Nome</div>
+        @if (!configurando)
+        {
+            <nav aria-label="Módulos">
+                @foreach (var tela in Telas.Do(User))
+                {
+                    var aqui = tela.Endereco == "/"
+                        ? atual == ""
+                        : (atual + "/").StartsWith(tela.Endereco + "/", StringComparison.OrdinalIgnoreCase);
+                    <a href="@tela.Endereco" aria-current="@(aqui ? "page" : null)">@tela.Titulo</a>
+                }
+            </nav>
+        }
+        <div class="eu">
+            <span>@User.FindFirst(Declaracoes.Nome)?.Value</span>
+            @if (!configurando)
+            {
+                <a href="/conta/senha">Minha senha</a>
+                <a href="/conta/duas-etapas">Segunda etapa</a>
+            }
+            <form method="post" action="/sair">@Html.AntiForgeryToken()<button>Sair</button></form>
+        </div>
+    </div></aside>
+    <div><main>
+        @if (TempData["Aviso"] is string aviso)
+        {
+            <p class="aviso good" role="status">@aviso</p>
+        }
+        @RenderBody()
+    </main></div>
+</div>
+<script src="~/js/site.js" defer></script>

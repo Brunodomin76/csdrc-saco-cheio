@@ -1,0 +1,21 @@
+@page "/erro/{situacao:int}"
+@model LojaRacao.Web.Pages.Erro.IndexModel
+@{
+    Layout = "_LayoutSolto";
+    var (titulo, texto) = Model.Situacao switch
+    {
+        403 => ("Sem permissão", "O seu cargo não abre esta página. Se precisar dela, fale com a Gerência."),
+        404 => ("Página não encontrada", "O endereço está errado ou o registro não existe."),
+        429 => ("Muitas tentativas", "Espere um minuto e tente de novo."),
+        400 => ("Não deu para concluir", "A página ficou aberta muito tempo ou os dados chegaram incompletos. Volte, atualize a página e tente de novo."),
+        _ => ("Algo deu errado", "Tente de novo. Se continuar, passe o código abaixo para o suporte."),
+    };
+    ViewData["Title"] = titulo;
+}
+<div class="head"><h1>@titulo</h1></div>
+<p>@texto</p>
+@if (Model.Codigo is not null)
+{
+    <p class="mut">Código para o suporte: <b>@Model.Codigo</b></p>
+}
+<p><a href="@Model.Voltar">Voltar para o sistema</a></p>

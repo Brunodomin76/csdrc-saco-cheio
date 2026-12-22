@@ -1,0 +1,13 @@
+@page
+@model LojaRacao.Web.Pages.Entrar.IndexModel
+@{
+    Layout = "_LayoutSolto";
+    ViewData["Title"] = "Entrar";
+}
+<div class="head"><h1>Entrar</h1></div>
+<form method="post">
+    <label>Usuário<input asp-for="Usuario" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus></label>
+    <label>Senha<input asp-for="Senha" type="password" autocomplete="current-password"></label>
+    <partial name="_Erros" />
+    <div><button class="p">Entrar</button></div>
+</form>

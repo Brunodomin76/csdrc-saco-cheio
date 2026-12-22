@@ -1,0 +1,11 @@
+@page "/conta/senha"
+@model LojaRacao.Web.Pages.Conta.SenhaModel
+@{ ViewData["Title"] = "Minha senha"; }
+<div class="head"><h1>Minha senha</h1></div>
+<form method="post" class="estreito">
+    <label>Senha atual<input asp-for="Atual" type="password" autocomplete="current-password"></label>
+    <label>Senha nova, com pelo menos 12 caracteres<input asp-for="Nova" type="password" autocomplete="new-password"></label>
+    <label>Repita a senha nova<input asp-for="Repetida" type="password" autocomplete="new-password"></label>
+    <partial name="_Erros" />
+    <div><button class="p">Trocar senha</button></div>
+</form>

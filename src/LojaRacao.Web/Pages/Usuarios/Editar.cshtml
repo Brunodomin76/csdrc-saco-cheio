@@ -1,0 +1,44 @@
+@page "/usuarios/{id:long}"
+@model LojaRacao.Web.Pages.Usuarios.EditarModel
+@{ ViewData["Title"] = Model.Pessoa.Nome; }
+<div class="head"><h1>@Model.Pessoa.Nome</h1></div>
+<partial name="_Erros" />
+<section class="estreito">
+    <p class="mut">Usuário: @Model.Pessoa.Usuario</p>
+    <form method="post">
+        <label>Nome<input asp-for="Nome" autocomplete="off"></label>
+        @if (Model.SouEu)
+        {
+            <input type="hidden" asp-for="Cargo"><input type="hidden" name="Ativo" value="true">
+            <p class="sm mut">Seu cargo é @Cargos.Rotulos[Model.Pessoa.Cargo]. Só outra pessoa da Gerência pode mudar.</p>
+        }
+        else
+        {
+            <label>Cargo<select asp-for="Cargo" asp-items="Model.Opcoes"></select></label>
+            <label class="chk"><input asp-for="Ativo"> Pode entrar no sistema</label>
+            <p class="sm mut">Mudar o cargo ou desativar encerra as sessões abertas da pessoa em até 5 minutos.</p>
+        }
+        <div class="row"><button class="p">Salvar</button><a class="btn" href="/usuarios">Voltar</a></div>
+    </form>
+</section>
+@if (!Model.SouEu)
+{
+    <section class="estreito">
+        <h2>Senha nova</h2>
+        <form method="post" asp-page-handler="Senha">
+            <label>Senha, com pelo menos 12 caracteres<input name="senha" type="password" autocomplete="new-password" required></label>
+            <p class="sm mut">Também tira o bloqueio por tentativas erradas.</p>
+            <div><button>Definir senha</button></div>
+        </form>
+    </section>
+    @if (Model.Pessoa.DuasEtapas)
+    {
+        <section class="estreito">
+            <h2>Segunda etapa</h2>
+            <form method="post" asp-page-handler="DuasEtapas">
+                <p>Use se a pessoa perdeu o celular e os códigos de recuperação. Confirme antes que o pedido é dela mesmo.</p>
+                <div><button>Desligar segunda etapa</button></div>
+            </form>
+        </section>
+    }
+}

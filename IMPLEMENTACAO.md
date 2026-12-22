@@ -543,7 +543,7 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 ## 13. Controle das etapas
 
 - [ ] Protótipo aprovado pela loja
-- [ ] Etapa 1: base e acesso
+- [x] Etapa 1: base e acesso
 - [ ] Etapa 2: produtos e estoque
 - [ ] Etapa 3: vendas e caixa
 - [ ] Etapa 4: clientes, fiado e entregas

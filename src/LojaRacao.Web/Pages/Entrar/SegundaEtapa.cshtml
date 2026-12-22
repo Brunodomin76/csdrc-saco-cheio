@@ -1,0 +1,21 @@
+@page "/entrar/segunda-etapa"
+@model LojaRacao.Web.Pages.Entrar.SegundaEtapaModel
+@{
+    Layout = "_LayoutSolto";
+    ViewData["Title"] = "Segunda etapa";
+}
+<div class="head"><h1>Segunda etapa</h1></div>
+<partial name="_Erros" />
+<form method="post">
+    <label>Código do aplicativo autenticador
+        <input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required autofocus></label>
+    <div><button class="p">Entrar</button></div>
+</form>
+<section>
+    <h2>Sem o celular?</h2>
+    <form method="post" asp-page-handler="Recuperacao">
+        <label>Código de recuperação
+            <input name="codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" required></label>
+        <div class="row"><button>Usar código de recuperação</button><a href="/entrar">Voltar</a></div>
+    </form>
+</section>

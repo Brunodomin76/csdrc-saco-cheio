@@ -1,0 +1,5 @@
+@* No lugar do asp-validation-summary, que escreve estilo embutido e a Content-Security-Policy bloqueia. *@
+@foreach (var erro in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+{
+    <p class="bad" role="alert">@erro.ErrorMessage</p>
+}

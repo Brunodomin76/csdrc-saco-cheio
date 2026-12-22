@@ -1,0 +1,20 @@
+@page
+@model LojaRacao.Web.Pages.Usuarios.IndexModel
+@{ ViewData["Title"] = "Usuários"; }
+<div class="head"><h1>Usuários</h1><div class="row"><a class="btn p" href="/usuarios/novo">Nova pessoa</a></div></div>
+<table class="stack">
+    <thead><tr><th>Nome</th><th>Usuário</th><th>Cargo</th><th>Segunda etapa</th><th>Situação</th><th>Ações</th></tr></thead>
+    <tbody>
+    @foreach (var p in Model.Pessoas)
+    {
+        <tr>
+            <td data-l="Nome"><b>@p.Nome</b></td>
+            <td data-l="Usuário">@p.Usuario</td>
+            <td data-l="Cargo">@Cargos.Rotulos[p.Cargo]</td>
+            <td data-l="Segunda etapa">@(p.DuasEtapas ? "Ligada" : "Desligada")</td>
+            <td data-l="Situação"><span class="@(p.Ativo ? "" : "mut")">@(p.Ativo ? "Ativo" : "Desativado")</span></td>
+            <td data-l="Ações"><a class="btn" href="/usuarios/@p.Id" aria-label="Editar @p.Nome">Editar</a></td>
+        </tr>
+    }
+    </tbody>
+</table>

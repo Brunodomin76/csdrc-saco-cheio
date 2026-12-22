@@ -2,10 +2,12 @@
 
 Sistema web de gestão para loja de ração: estoque por lote e validade, vendas a granel, clientes e pets, entregas, caixa e financeiro.
 
-**Situação:** em desenvolvimento. Por enquanto há o protótipo e a especificação; o sistema ainda não foi construído.
+**Situação:** em desenvolvimento. A etapa 1 (base e acesso) está pronta: login, cargos, segunda etapa, usuários, configurações da loja e auditoria. As demais telas aparecem no menu, mas só avisam em que etapa chegam.
 
 ## O que há aqui
 
+- `src/LojaRacao.Web/`: o sistema.
+- `testes/LojaRacao.Testes/`: testes automáticos, sobre um PostgreSQL real.
 - [`prototipo/index.html`](prototipo/index.html): protótipo navegável. Baixe e abra no navegador. Loja, pessoas, marcas e valores são fictícios, e nada fica salvo.
 - [`IMPLEMENTACAO.md`](IMPLEMENTACAO.md): regras, banco de dados, permissões, segurança, casos de teste e os prompts de cada etapa.
 
@@ -16,7 +18,64 @@ C# com ASP.NET Core (Razor Pages) no .NET 10, Entity Framework Core e PostgreSQL
 ## Como começar
 
 1. Instale o SDK do .NET 10 e o PostgreSQL 18.
-2. Crie dois bancos vazios: `loja_dev` e `loja_teste`.
-3. Siga a etapa 1 em `IMPLEMENTACAO.md`.
+2. Crie dois bancos vazios: `loja_dev` e `loja_teste`. **Os testes apagam tudo o que houver no `loja_teste`.**
+3. Informe as conexões. Elas ficam fora do repositório:
 
-Senhas e chaves nunca entram no repositório: use `dotnet user-secrets` no desenvolvimento e variáveis de ambiente em produção.
+   ```bash
+   dotnet user-secrets --project src/LojaRacao.Web set "ConnectionStrings:Loja" "Host=localhost;Database=loja_dev;Username=USUARIO;Password=SENHA"
+   ```
+
+   ```bash
+   dotnet user-secrets --project src/LojaRacao.Web set "ConnectionStrings:LojaTeste" "Host=localhost;Database=loja_teste;Username=USUARIO;Password=SENHA"
+   ```
+
+4. Crie as tabelas:
+
+   ```bash
+   dotnet tool restore
+   ```
+
+   ```bash
+   dotnet ef database update --project src/LojaRacao.Web
+   ```
+
+5. Crie a loja e a primeira pessoa da Gerência. O comando pergunta os nomes e a senha:
+
+   ```bash
+   dotnet run --project src/LojaRacao.Web -- criar-loja
+   ```
+
+   Ou carregue uma loja fictícia com uma pessoa de cada cargo. Só funciona no ambiente Development:
+
+   ```bash
+   dotnet run --project src/LojaRacao.Web -- dados-ficticios
+   ```
+
+6. Confie no certificado de desenvolvimento e abra o sistema em <https://localhost:7443>:
+
+   ```bash
+   dotnet dev-certs https --trust
+   ```
+
+   ```bash
+   dotnet run --project src/LojaRacao.Web
+   ```
+
+A Gerência precisa de um aplicativo autenticador no celular: o primeiro login leva direto para a configuração.
+
+## Testes
+
+```bash
+dotnet test
+```
+
+## Configuração
+
+| Chave | Para que serve |
+| --- | --- |
+| `ConnectionStrings:Loja` | Banco do sistema |
+| `ConnectionStrings:LojaTeste` | Banco dos testes. Precisa se chamar `loja_teste` |
+| `Acesso:TentativasPorMinuto` | Envios aceitos em `/entrar` por endereço a cada minuto. Padrão: 10 |
+| `Proxy:Enderecos` | IPs do proxy cujos cabeçalhos são aceitos. Vazio quando não há proxy |
+
+Senhas e chaves nunca entram no repositório: use `dotnet user-secrets` no desenvolvimento e variáveis de ambiente em produção (`ConnectionStrings__Loja`).

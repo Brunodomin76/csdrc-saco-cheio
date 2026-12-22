@@ -1,0 +1,58 @@
+@page "/conta/duas-etapas"
+@model LojaRacao.Web.Pages.Conta.DuasEtapasModel
+@{ ViewData["Title"] = "Segunda etapa"; }
+<div class="head"><h1>Segunda etapa</h1></div>
+<partial name="_Erros" />
+@if (Model.CodigosNovos is { Length: > 0 } codigos)
+{
+    <section>
+        <h2>Guarde os códigos de recuperação</h2>
+        <p>Cada código serve uma vez, para entrar sem o celular. Anote ou imprima agora: eles não aparecem de novo.</p>
+        <ul class="codigos">@foreach (var codigo in codigos) { <li>@codigo</li> }</ul>
+        <p><a class="btn p" href="@Model.Continuar">Já guardei</a></p>
+    </section>
+}
+else if (Model.Ligada)
+{
+    <p class="good">Ligada. O login pede o código do aplicativo.</p>
+    <p class="mut">Restam @Model.CodigosRestantes códigos de recuperação.</p>
+    <section class="estreito">
+        <h2>Mudar</h2>
+        <form method="post">
+            <label>Sua senha<input name="senha" type="password" autocomplete="current-password" required></label>
+            <div class="row">
+                <button asp-page-handler="Codigos">Gerar novos códigos</button>
+                <button asp-page-handler="Trocar">Trocar de aplicativo</button>
+            </div>
+            <p class="sm mut">Gerar novos códigos cancela os antigos. Trocar de aplicativo desliga a segunda etapa até você configurar o novo.</p>
+        </form>
+    </section>
+}
+else
+{
+    <p>
+        @if (User.IsInRole(Cargos.Gerencia))
+        {
+            <b>A Gerência precisa configurar a segunda etapa antes de usar o sistema.</b>
+        }
+        else
+        {
+            <text>Com a segunda etapa, só a senha não basta para entrar na sua conta.</text>
+        }
+    </p>
+    <section class="estreito">
+        <h2>1. Leia o código no aplicativo autenticador</h2>
+        <svg class="qr" viewBox="0 0 @Model.QrTamanho @Model.QrTamanho" role="img" aria-label="Código QR da segunda etapa">
+            <rect width="100%" height="100%" fill="#fff" /><path d="@Model.QrDesenho" fill="#000" />
+        </svg>
+        <p>No próprio celular, <a href="@Model.EnderecoDoAplicativo">abra no aplicativo</a> ou digite esta chave:</p>
+        <p class="chave">@Model.Chave</p>
+    </section>
+    <section class="estreito">
+        <h2>2. Digite o código que apareceu</h2>
+        <form method="post" asp-page-handler="Ligar">
+            <label>Código de 6 números<input name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required></label>
+            <div><button class="p">Ligar segunda etapa</button></div>
+        </form>
+    </section>
+}

@@ -1,0 +1,13 @@
+@page "/usuarios/novo"
+@model LojaRacao.Web.Pages.Usuarios.NovoModel
+@{ ViewData["Title"] = "Nova pessoa"; }
+<div class="head"><h1>Nova pessoa</h1></div>
+<form method="post" class="estreito">
+    <label>Nome<input asp-for="Nome" autocomplete="off"></label>
+    <label>Usuário para entrar<input asp-for="Usuario" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label>Cargo<select asp-for="Cargo" asp-items="Model.Opcoes"><option value="">Escolha</option></select></label>
+    <label>Senha inicial, com pelo menos 12 caracteres<input asp-for="Senha" type="password" autocomplete="new-password"></label>
+    <p class="sm mut">Entregue a senha pessoalmente e peça para trocar em Minha senha.</p>
+    <partial name="_Erros" />
+    <div class="row"><button class="p">Cadastrar</button><a class="btn" href="/usuarios">Cancelar</a></div>
+</form>
