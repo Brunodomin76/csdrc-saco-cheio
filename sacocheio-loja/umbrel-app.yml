@@ -5,7 +5,7 @@ storage:
 category: finance
 name: Saco Cheio (teste)
 # O GitHub Actions troca a versão e as novidades a cada publicação. Não edite à mão.
-version: "1.0.0"
+version: "1.0.2"
 tagline: Gestão para loja de ração, em ambiente de teste
 icon: https://cdn.jsdelivr.net/gh/Brunodomin76/csdrc-saco-cheio@main/sacocheio-loja/icone.svg
 description: >-
@@ -16,7 +16,7 @@ description: >-
 
 
   Usuários: balcao.exemplo, entregador.exemplo e gerencia.exemplo. A senha é a mesma para os três.
-releaseNotes: ""
+releaseNotes: "- Ambiente de teste no Umbrel, com testes e publicação pelo GitHub Actions\n\n- Guia para rodar em casa, com as decisões e o que falta\n\n- Cancelamento de conta a pagar lançada errado\n\n- Etapa 6: arquivos para publicar em produção\n\n- Etapa 5: início, financeiro e histórico"
 developer: Saco Cheio
 website: https://github.com/Brunodomin76/csdrc-saco-cheio
 repo: https://github.com/Brunodomin76/csdrc-saco-cheio
