@@ -1,0 +1,29 @@
+@using System.Globalization
+@using LojaRacao.Web.Modulos.Financeiro
+@model IReadOnlyList<VendasDoDia>
+@{
+    // Altura em atributo do SVG, porque a Content-Security-Policy bloqueia estilo embutido.
+    const int alturaMaxima = 125;
+    var maior = Model.Max(d => d.Total);
+    var hoje = Model[^1];
+    string Altura(decimal total) => maior == 0 ? "0" : (total / maior * alturaMaxima).ToString("0.#", CultureInfo.InvariantCulture);
+}
+<div class="bars" aria-hidden="true">
+    @foreach (var d in Model)
+    {
+        <div title="@d.Dia.ToString("dd/MM"): @d.Total.ToString("C")"><svg height="@Altura(d.Total)"><rect width="100%" height="200" rx="4" /></svg><span>@(d == hoje ? "hoje" : d.Dia.ToString("dd"))</span></div>
+    }
+</div>
+<p class="sm mut">Maior dia: @maior.ToString("C"). Hoje, até agora: @hoje.Total.ToString("C").</p>
+<details>
+    <summary>Ver os valores</summary>
+    <table>
+        <thead><tr><th>Dia</th><th class="n">Vendas</th><th class="n">Total</th></tr></thead>
+        <tbody>
+        @foreach (var d in Model.Reverse())
+        {
+            <tr><td>@d.Dia.ToString("dd/MM, ddd")</td><td class="n">@d.Quantas</td><td class="n">@d.Total.ToString("C")</td></tr>
+        }
+        </tbody>
+    </table>
+</details>

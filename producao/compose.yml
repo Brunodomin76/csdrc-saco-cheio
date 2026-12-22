@@ -1,0 +1,109 @@
+name: loja
+
+x-comum: &comum
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+services:
+  # Recebe a internet. Busca e renova o certificado HTTPS sozinho.
+  porta:
+    <<: *comum
+    image: caddy:2
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMINIO: ${DOMINIO:?Preencha DOMINIO no arquivo .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+    networks:
+      frente: { ipv4_address: 172.31.250.2 }
+    depends_on: [sistema]
+
+  sistema:
+    <<: *comum
+    image: loja-sistema
+    build: { context: .., dockerfile: producao/Dockerfile }
+    environment:
+      AllowedHosts: ${DOMINIO}
+      ConnectionStrings__Loja: Host=banco;Database=loja;Username=loja_app;Password=${SENHA_APP:?Rode o preparar.sh};GSS Encryption Mode=Disable
+      Chaves__Pasta: /chaves
+      # O endereço fixo da "porta", único de quem o sistema aceita o IP do visitante.
+      Proxy__Enderecos__0: 172.31.250.2
+    volumes: [chaves:/chaves]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    networks: [frente, dados]
+    depends_on: { banco: { condition: service_healthy } }
+    healthcheck:
+      # A imagem não traz curl; o bash abre a conexão sozinho.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /saude HTTP/1.0\r\nHost:%s\r\n\r\n' "$$AllowedHosts" >&3; grep -q '^Healthy' <&3
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 2s
+
+  # Sem porta publicada: só os outros serviços daqui alcançam o banco.
+  banco:
+    <<: *comum
+    image: postgres:18
+    environment:
+      POSTGRES_DB: loja
+      POSTGRES_PASSWORD: ${SENHA_POSTGRES:?Rode o preparar.sh}
+      SENHA_APP: ${SENHA_APP}
+      SENHA_BACKUP: ${SENHA_BACKUP:?Rode o preparar.sh}
+    volumes:
+      - banco:/var/lib/postgresql
+      - ./banco/usuarios.sql:/docker-entrypoint-initdb.d/usuarios.sql:ro
+    networks: [dados]
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres -d loja
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  # "docker compose ps" mostra unhealthy se não houver backup guardado nas últimas 26 horas.
+  backup:
+    <<: *comum
+    image: loja-backup
+    build: { context: ., dockerfile: backup.Dockerfile }
+    init: true
+    environment:
+      TZ: America/Sao_Paulo
+      PGHOST: banco
+      PGDATABASE: loja
+      PGUSER: loja_backup
+      PGPASSWORD: ${SENHA_BACKUP}
+      BACKUP_HORA: ${BACKUP_HORA:-03:10}
+      BACKUP_ENDERECO: ${BACKUP_ENDERECO:?Preencha os campos BACKUP_ no arquivo .env}
+      BACKUP_REGIAO: ${BACKUP_REGIAO:-}
+      BACKUP_BALDE: ${BACKUP_BALDE:?Preencha os campos BACKUP_ no arquivo .env}
+      BACKUP_ID: ${BACKUP_ID:?Preencha os campos BACKUP_ no arquivo .env}
+      BACKUP_SEGREDO: ${BACKUP_SEGREDO:?Preencha os campos BACKUP_ no arquivo .env}
+      BACKUP_SENHA: ${BACKUP_SENHA:?Rode o preparar.sh}
+      BACKUP_AVISO: ${BACKUP_AVISO:-}
+    networks: [dados, saida]
+    depends_on: { banco: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "backup", "recente"]
+      interval: 1h
+      timeout: 60s
+      retries: 2
+      start_period: 2m
+      start_interval: 5s
+
+networks:
+  # Os endereços automáticos saem da segunda metade, para nenhum serviço ocupar o endereço fixo da "porta".
+  frente: { ipam: { config: [{ subnet: 172.31.250.0/24, ip_range: 172.31.250.128/25 }] } }
+  dados: { internal: true }
+  saida:
+
+volumes:
+  banco:
+  chaves:
+  certificados:

@@ -1,4 +1,50 @@
 @page
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Financeiro
 @model LojaRacao.Web.Pages.IndexModel
 @{ ViewData["Title"] = "Hoje na loja"; }
-<partial name="_EmConstrucao" model="5" />
+<div class="head"><h1>Hoje na loja</h1><div class="row"><a class="btn p" href="/vender">Nova venda</a></div></div>
+<div class="fig">
+    <div><span class="big">@Model.Hoje.Total.ToString("C")</span>vendidos hoje, em @Model.Hoje.Quantas @(Model.Hoje.Quantas == 1 ? "venda" : "vendas")</div>
+    <div><span class="big">@Model.Hoje.Media.ToString("C")</span>por venda, em média</div>
+    @if (Model.NoCaixa is { } dinheiro)
+    {
+        <div><span class="big">@dinheiro.ToString("C")</span>em dinheiro no caixa</div>
+    }
+    else
+    {
+        <div><span class="big">Fechado</span><a href="/caixa">Abrir o caixa</a> para vender</div>
+    }
+</div>
+<div class="two">
+    <section>
+        <h2>Precisa de atenção</h2>
+        <ul class="list">
+            @foreach (var p in Model.Pendencias)
+            {
+                <li><div><b class="@(p.Grave ? "bad" : null)">@p.Titulo</b><p class="sm mut">@p.Detalhe</p></div><a class="btn" href="@p.Endereco" aria-label="@p.Acao: @p.Titulo">@p.Acao</a></li>
+            }
+            @if (Model.Pendencias.Count == 0) { <li>Nada pendente.</li> }
+        </ul>
+    </section>
+    @if (Model.Dias is not null)
+    {
+        <section>
+            <h2>Vendas dos últimos @ServicoDeResultado.DiasDoPeriodo dias</h2>
+            <partial name="_VendasPorDia" model="Model.Dias" />
+        </section>
+    }
+    else
+    {
+        <section>
+            <h2>Últimas vendas</h2>
+            <ul class="list">
+                @foreach (var v in Model.Ultimas)
+                {
+                    <li><div><a href="/vendas/@v.Id">Venda @v.Id</a><p class="sm mut">@TimeZoneInfo.ConvertTime(v.CriadaEm, Model.Fuso).ToString("dd/MM HH:mm"), @Pagamentos.Rotulos[v.Pagamento]@(v.Estornada ? ", estornada" : "")</p></div><b>@v.Total.ToString("C")</b></li>
+                }
+                @if (Model.Ultimas.Count == 0) { <li>Nenhuma venda ainda.</li> }
+            </ul>
+        </section>
+    }
+</div>

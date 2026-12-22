@@ -1,2 +1,5 @@
 # O Windows precisa destes finais de linha para rodar o arquivo com dois cliques.
 *.cmd text eol=crlf
+# Estes rodam no Linux, dentro do servidor.
+*.sh text eol=lf
+producao/** text eol=lf

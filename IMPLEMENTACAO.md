@@ -251,6 +251,12 @@ Atenção: o protótipo soma a compra inteira a cada pet quando dois pets do mes
 
 Pendências do Início: lote vencido, lote que vence em até 15 dias, saldo abaixo do mínimo, entrega em aberto, pet com até 3 dias de ração, conta que vence em até 3 dias e fiado atrasado. As duas últimas só para a Gerência.
 
+A venda conta no dia em que foi feita, também no fiado e no pagamento na entrega, e deixa de contar quando é estornada. O período do Início e do Financeiro são 14 dias, contando hoje.
+
+Pagar uma conta não mexe no caixa. Quem paga com dinheiro da gaveta registra também a retirada.
+
+Conta a pagar lançada errado é cancelada com justificativa, enquanto não for paga. O cancelamento não desfaz a entrada de estoque que criou a conta.
+
 Margem bruta = vendas menos custo dos itens vendidos. Não desconta aluguel, salários, impostos nem perdas; a tela precisa dizer isso.
 
 ## 6. Permissões
@@ -443,7 +449,7 @@ Só depois dos bloqueios o serviço lê saldos e valida as regras. Esses comando
 | `/clientes` | Salvar cliente, salvar pet |
 | `/entregas` | Saiu, concluir |
 | `/caixa` | Abrir, retirar, fechar |
-| `/financeiro` | Lançar conta, pagar, receber |
+| `/financeiro` | Lançar conta, pagar, cancelar, receber |
 | `/historico` | Só leitura |
 | `/usuarios`, `/configuracoes` | Pessoas, cargos e regras da loja |
 | `/saude` | Situação do servidor e do banco, sem dados da loja |
@@ -550,5 +556,5 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 - [x] Etapa 2: produtos e estoque
 - [x] Etapa 3: vendas e caixa
 - [x] Etapa 4: clientes, fiado e entregas
-- [ ] Etapa 5: início e financeiro
-- [ ] Etapa 6: produção
+- [x] Etapa 5: início e financeiro
+- [x] Etapa 6: produção

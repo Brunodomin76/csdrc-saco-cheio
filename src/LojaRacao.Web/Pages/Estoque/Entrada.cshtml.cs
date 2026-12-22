@@ -28,20 +28,39 @@ public class EntradaModel(ServicoDeEstoque estoque, ServicoDeProdutos produtos, 
     [BindProperty, Required(ErrorMessage = "Informe a validade.")]
     public DateOnly? Validade { get; set; }
 
+    [BindProperty]
+    public bool Pagar { get; set; }
+
+    [BindProperty]
+    public string? Fornecedor { get; set; }
+
+    [BindProperty]
+    public DateOnly? Vencimento { get; set; }
+
     public List<Produto> Produtos { get; private set; } = [];
     public string PrimeiraValidade { get; private set; } = "";
 
-    public Task OnGetAsync() => PrepararAsync();
+    public async Task OnGetAsync()
+    {
+        Pagar = true;
+        Vencimento = (await loja.HojeAsync()).AddDays(30);
+        await PrepararAsync();
+    }
 
     public async Task<IActionResult> OnPostAsync()
     {
+        if (Pagar && string.IsNullOrWhiteSpace(Fornecedor))
+            ModelState.AddModelError("", "Informe o fornecedor ou desmarque a conta a pagar.");
+        if (Pagar && Vencimento is null && ModelState[nameof(Vencimento)] is not { Errors.Count: > 0 })
+            ModelState.AddModelError("", "Informe o vencimento da conta.");
         if (ModelState.IsValid)
         {
-            var r = await estoque.RegistrarEntradaAsync(ProdutoId!.Value, Quantidade!.Value, Custo!.Value, Lote, Validade!.Value);
+            var pagar = Pagar ? new CompraAPagar(Fornecedor!, Vencimento!.Value) : null;
+            var r = await estoque.RegistrarEntradaAsync(ProdutoId!.Value, Quantidade!.Value, Custo!.Value, Lote, Validade!.Value, pagar);
             if (r is null) return NotFound();
             if (r.Ok)
             {
-                TempData["Aviso"] = $"Entrada registrada no lote {Lote.Trim().ToUpperInvariant()}.";
+                TempData["Aviso"] = $"Entrada registrada no lote {Lote.Trim().ToUpperInvariant()}." + (Pagar ? " A conta a pagar foi lançada." : "");
                 return RedirectToPage("/Estoque/Index");
             }
             ModelState.AddModelError("", r.Erro!);

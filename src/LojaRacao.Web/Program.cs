@@ -10,9 +10,12 @@ using LojaRacao.Web.Modulos.Configuracoes;
 using LojaRacao.Web.Modulos.Entregas;
 using LojaRacao.Web.Modulos.Estoque;
 using LojaRacao.Web.Modulos.Financeiro;
+using LojaRacao.Web.Modulos.Historico;
+using LojaRacao.Web.Modulos.Inicio;
 using LojaRacao.Web.Modulos.Vendas;
 using LojaRacao.Web.Seguranca;
 using Microsoft.AspNetCore.CookiePolicy;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
@@ -38,6 +41,9 @@ servicos.AddScoped<ServicoDeClientes>();
 servicos.AddScoped<ServicoDeContas>();
 servicos.AddScoped<ServicoDeVendas>();
 servicos.AddScoped<ServicoDeEntregas>();
+servicos.AddScoped<ServicoDeResultado>();
+servicos.AddScoped<ServicoDoInicio>();
+servicos.AddScoped<ServicoDoHistorico>();
 
 servicos.AddDbContext<LojaContexto>((provedor, opcoes) => opcoes.UseNpgsql(
     provedor.GetRequiredService<IConfiguration>().GetConnectionString("Loja")
@@ -60,6 +66,12 @@ servicos.AddIdentity<Usuario, IdentityRole<long>>(opcoes =>
     .AddClaimsPrincipalFactory<FabricaDeDeclaracoes>()
     .AddErrorDescriber<ErrosEmPortugues>()
     .AddDefaultTokenProviders();
+
+// As chaves que assinam o login. Perdê-las a cada publicação derrubaria todo mundo sem aviso, então produção exige a pasta.
+if (config["Chaves:Pasta"] is { Length: > 0 } pasta)
+    servicos.AddDataProtection().SetApplicationName("loja-racao").PersistKeysToFileSystem(new DirectoryInfo(pasta));
+else if (construtor.Environment.IsProduction())
+    throw new InvalidOperationException("Falta a pasta das chaves de login: defina Chaves:Pasta. Veja producao/README.md.");
 
 servicos.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(5));
 servicos.ConfigureApplicationCookie(o =>
@@ -101,6 +113,8 @@ servicos.Configure<RequestLocalizationOptions>(o =>
     o.SupportedCultures = o.SupportedUICultures = [brasil];
     o.RequestCultureProviders.Clear();
 });
+
+servicos.AddHealthChecks().AddCheck<Saude>("banco", timeout: TimeSpan.FromSeconds(5));
 
 servicos.AddRouting(o => o.LowercaseUrls = true);
 servicos.AddRazorPages().AddMvcOptions(o =>
@@ -148,6 +162,7 @@ app.UseMiddleware<ExigirDuasEtapas>();
 app.UseAuthorization();
 
 app.MapStaticAssets().AllowAnonymous();
+app.MapHealthChecks("/saude").AllowAnonymous();
 app.MapRazorPages().WithStaticAssets();
 
 await app.RunAsync();

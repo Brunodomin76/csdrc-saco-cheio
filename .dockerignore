@@ -1,0 +1,8 @@
+# Só entra na imagem o que o sistema precisa. Senhas nunca entram.
+*
+!global.json
+!Directory.Build.props
+!src
+**/bin
+**/obj
+**/.env*

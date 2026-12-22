@@ -25,10 +25,10 @@ public partial class PermissoesTestes(Site site) : IClassFixture<Site>
         var menu = Regex.Match(await navegador.Html("/entregas"), "<nav.*?</nav>", RegexOptions.Singleline).Value;
         Assert.Equal(Permitidas[cargo], EnderecoDoMenu().Matches(menu).Select(m => m.Groups[1].Value));
 
-        foreach (var endereco in Permitidas[Cargos.Gerencia].Append("/usuarios/novo").Append("/usuarios/1").Append("/estoque/produtos/novo"))
+        foreach (var endereco in Permitidas[Cargos.Gerencia].Append("/usuarios/novo").Append("/usuarios/1").Append("/estoque/produtos/novo").Append("/financeiro/nova-conta").Append("/financeiro/contas/1/cancelar"))
         {
             var r = await navegador.Get(endereco);
-            var esperado = Permitidas[cargo].Contains(endereco) || (cargo == Cargos.Gerencia && endereco.EndsWith("/novo"))
+            var esperado = Permitidas[cargo].Contains(endereco) || (cargo == Cargos.Gerencia && (endereco.EndsWith("/novo") || endereco.EndsWith("/nova-conta")))
                 ? HttpStatusCode.OK
                 : cargo == Cargos.Gerencia ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden;
             Assert.True(esperado == r.StatusCode, $"{cargo} em {endereco}: esperado {esperado}, veio {r.StatusCode}");
@@ -44,6 +44,10 @@ public partial class PermissoesTestes(Site site) : IClassFixture<Site>
     [InlineData("/estoque/produtos/novo")]
     [InlineData("/estoque/produtos/1")]
     [InlineData("/vendas/1")]
+    [InlineData("/financeiro/nova-conta")]
+    [InlineData("/financeiro/contas/1/cancelar")]
+    [InlineData("/financeiro?handler=Pagar")]
+    [InlineData("/financeiro?handler=Receber")]
     public async Task Envio_de_formulario_tambem_confere_o_cargo(string destino)
     {
         var (navegador, _) = await site.Entrar(Cargos.Balcao);

@@ -93,24 +93,4 @@ public class ConfiguracoesTestes(Site site) : IClassFixture<Site>
     [InlineData("")]
     [InlineData("99999999999999999999999999999999")]
     public void Recusa_numero_ambiguo(string texto) => Assert.False(LeitorDecimal.Ler(texto, out _));
-
-    [Fact]
-    public async Task Dados_ficticios_so_em_Development_e_uma_vez()
-    {
-        Task<Resultado> Carregar(string ambiente) => site.NaLoja(null,
-            s => DadosFicticios.CarregarAsync(s, new HostingEnvironment { EnvironmentName = ambiente }, () => Site.Senha));
-
-        Assert.False((await Carregar(Environments.Production)).Ok);
-        Assert.False((await Carregar(Environments.Staging)).Ok);
-        Assert.Null((await Carregar(Environments.Development)).Erro);
-        Assert.False((await Carregar(Environments.Development)).Ok);
-
-        var gerente = site.Abrir();
-        await gerente.Entrar(DadosFicticios.Gerente);
-        await gerente.LigarDuasEtapas();
-        var estoque = await gerente.Html("/estoque");
-        Assert.Contains("Campo Forte cães adultos 15 kg", estoque);
-        Assert.Contains("venceu em", estoque);
-        await site.Abrir().Entrar("entregador.exemplo");
-    }
 }

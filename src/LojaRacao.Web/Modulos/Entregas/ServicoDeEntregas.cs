@@ -26,9 +26,8 @@ public class ServicoDeEntregas(
     /// <summary>As que faltam, da mais antiga para a mais nova, e as entregues hoje.</summary>
     public async Task<List<EntregaNaLista>> ListarAsync()
     {
-        var fuso = await loja.FusoAsync();
-        var meiaNoite = (await loja.HojeAsync()).ToDateTime(TimeOnly.MinValue);
-        var desde = new DateTimeOffset(meiaNoite, fuso.GetUtcOffset(meiaNoite)).ToUniversalTime();
+        var hoje = await loja.HojeAsync();
+        var (desde, _) = await loja.PeriodoAsync(hoje, hoje);
 
         var entregas = await (from e in db.Entregas.AsNoTracking()
                               join v in db.Vendas on e.VendaId equals v.Id

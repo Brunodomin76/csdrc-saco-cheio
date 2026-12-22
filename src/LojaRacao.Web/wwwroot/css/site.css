@@ -172,8 +172,8 @@ td, th { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical
     font-size: 13px;
     color: var(--mut);
 }
-.bars i { display: block; background: var(--blue); border-radius: 3px 3px 0 0; }
-.bars div:last-child i { background: var(--corn); }
+.bars svg { display: block; width: 100%; fill: var(--blue); }
+.bars div:last-child svg { fill: var(--corn); }
 .goods { display: grid; grid-template-columns: repeat(auto-fill,minmax(148px,1fr)); gap: 10px; }
 .goods button {
     display: grid;
@@ -279,6 +279,7 @@ form { display: grid; gap: 14px; }
     }
     .stack td:empty { display: none; }
     .list li { flex-wrap: wrap; }
+    .list .acoes { flex-basis: 100%; }
     .bars { gap: 3px; }
     .bars span { font-size: 0; }
     .bars div:nth-child(3n+2) span { font-size: 13px; }
@@ -324,6 +325,15 @@ section > h2:not(:first-child) { margin-top: 28px; }
 .conta form { flex-basis: 100%; gap: 6px; }
 .junto { white-space: nowrap; }
 .rodape { margin: 14px 0; }
+/* Altura fixa: no celular, parte dos rótulos some, e as barras precisam continuar na mesma linha. */
+.bars span { display: block; height: 22px; line-height: 22px; white-space: nowrap; }
+.bars + p { margin-top: 8px; }
+summary { display: flex; align-items: center; min-height: 44px; color: var(--blue); font-weight: 600; cursor: pointer; }
+summary::before { content: "▸"; margin-inline-end: 8px; }
+[open] > summary::before { content: "▾"; }
+tfoot td, tfoot th { color: var(--ink); font-size: inherit; font-weight: 600; }
+.filtros { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; max-width: 760px; margin-bottom: 22px; }
+.filtros .row { flex-wrap: nowrap; }
 a.l { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; text-underline-offset: 3px; }
 fieldset { display: grid; gap: 14px; margin: 0; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 6px; }
 legend { padding: 0 6px; font-weight: 600; }

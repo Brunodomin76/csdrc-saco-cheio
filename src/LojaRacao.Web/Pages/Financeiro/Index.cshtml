@@ -1,4 +1,105 @@
 @page
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Estoque
+@using LojaRacao.Web.Modulos.Financeiro
 @model LojaRacao.Web.Pages.Financeiro.IndexModel
-@{ ViewData["Title"] = "Financeiro"; }
-<partial name="_EmConstrucao" model="5" />
+@{
+    ViewData["Title"] = "Financeiro";
+    var r = Model.Resultado;
+    const int dias = ServicoDeResultado.DiasDoPeriodo;
+}
+<div class="head"><h1>Financeiro</h1><div class="row"><a class="btn p" href="/financeiro/nova-conta">Nova conta a pagar</a></div></div>
+<partial name="_Erros" />
+<div class="fig">
+    <div><span class="big">@r.MargemBruta.ToString("C")</span>de margem bruta em @dias dias@(r.Percentual is { } pct ? $", {pct:0.0%} das vendas" : "")</div>
+    <div><span class="big">@r.Vendido.ToString("C")</span>vendidos no período</div>
+    <div><span class="big">@r.Perdas.ToString("C")</span>perdidos em baixas de estoque</div>
+</div>
+<p class="sm mut">Margem bruta é a venda menos o custo dos itens vendidos. Não desconta aluguel, salários, impostos nem as perdas. O período vai até hoje. Fiado conta no dia da venda, e venda estornada não conta.</p>
+<section><h2>Vendas por dia</h2><partial name="_VendasPorDia" model="r.Dias" /></section>
+<div class="two iguais afastado">
+    <section id="pagar">
+        <h2>A pagar: @Pages.Financeiro.IndexModel.Soma(Model.APagar).ToString("C")</h2>
+        <ul class="list">
+            @foreach (var c in Model.APagar)
+            {
+                <li>
+                    <div><b>@c.Quem</b><p class="sm mut">@c.Conta.Descricao</p><p class="sm @(c is { Aberta: true, DiasParaVencer: <= 0 } ? "bad" : "mut")">@Pages.Financeiro.IndexModel.Situacao(c)</p></div>
+                    <b>@c.Conta.Valor.ToString("C")</b>
+                    @if (c.Aberta)
+                    {
+                        <div class="row acoes">
+                            <form method="post" asp-page-handler="Pagar">
+                                <input type="hidden" name="contaId" value="@c.Conta.Id">
+                                <button aria-label="Pagar @c.Quem, @c.Conta.Valor.ToString("C")" data-confirma="Marcar como paga a conta de @c.Conta.Valor.ToString("C") para @c.Quem? Não dá para desfazer.">Pagar</button>
+                            </form>
+                            <a class="btn" href="/financeiro/contas/@c.Conta.Id/cancelar" aria-label="Cancelar a conta de @c.Quem, @c.Conta.Valor.ToString("C")">Cancelar</a>
+                        </div>
+                    }
+                </li>
+            }
+            @if (Model.APagar.Count == 0) { <li>Nenhuma conta a pagar.</li> }
+        </ul>
+        <p class="sm mut">Pagar aqui não mexe no caixa. Se usou dinheiro da gaveta, registre também a retirada no <a href="/caixa">Caixa</a>.</p>
+    </section>
+    <section id="receber">
+        <h2>A receber: @Pages.Financeiro.IndexModel.Soma(Model.AReceber).ToString("C")</h2>
+        <ul class="list">
+            @foreach (var c in Model.AReceber)
+            {
+                <li class="conta">
+                    <div><b>@if (c.Conta.ClienteId is { } cliente) { <a href="/clientes/@cliente">@c.Quem</a> } else { @c.Quem }</b><p class="sm mut">@c.Conta.Descricao</p><p class="sm @(c is { Aberta: true, DiasParaVencer: < 0 } ? "bad" : "mut")">@Pages.Financeiro.IndexModel.Situacao(c)</p></div>
+                    <b>@c.Conta.Valor.ToString("C")</b>
+                    @if (c.Aberta)
+                    {
+                        <form method="post" asp-page-handler="Receber">
+                            <input type="hidden" name="contaId" value="@c.Conta.Id">
+                            <span class="sm">Recebido em:</span>
+                            <div class="pay">
+                                @foreach (var (meio, rotulo) in Meios.Rotulos)
+                                {
+                                    <button name="meio" value="@meio" data-confirma="Confirmar o recebimento de @c.Conta.Valor.ToString("C") de @c.Quem em @rotulo? Não dá para desfazer.">@rotulo</button>
+                                }
+                            </div>
+                        </form>
+                    }
+                </li>
+            }
+            @if (Model.AReceber.Count == 0) { <li>Nenhum fiado em aberto.</li> }
+        </ul>
+    </section>
+</div>
+<section>
+    <h2>Margem por produto</h2>
+    @if (r.Produtos.Count == 0)
+    {
+        <p class="mut">Nenhuma venda em @dias dias.</p>
+    }
+    else
+    {
+        <table class="stack">
+            <thead><tr><th>Produto</th><th class="n">Quantidade</th><th class="n">Vendido</th><th class="n">Custo</th><th class="n">Margem</th><th class="n">Margem em %</th></tr></thead>
+            <tbody>
+            @foreach (var p in r.Produtos)
+            {
+                <tr>
+                    <td data-l="Produto">@p.Produto</td>
+                    <td data-l="Quantidade" class="n">@Medida.Texto(p.Quantidade, p.Unidade)</td>
+                    <td data-l="Vendido" class="n">@p.Vendido.ToString("C")</td>
+                    <td data-l="Custo" class="n">@p.Custo.ToString("C")</td>
+                    <td data-l="Margem" class="n @(p.Margem < 0 ? "bad" : null)">@p.Margem.ToString("C")</td>
+                    <td data-l="Em %" class="n">@(p.Percentual?.ToString("0.0%"))</td>
+                </tr>
+            }
+            </tbody>
+            <tfoot>
+                @if (r.Descontos > 0)
+                {
+                    <tr><td data-l="">Descontos dados na venda</td><td></td><td data-l="Vendido" class="n">@((-r.Descontos).ToString("C"))</td><td></td><td data-l="Margem" class="n">@((-r.Descontos).ToString("C"))</td><td></td></tr>
+                }
+                <tr><th scope="row">Total</th><td></td><td data-l="Vendido" class="n">@r.Vendido.ToString("C")</td><td data-l="Custo" class="n">@r.Custo.ToString("C")</td><td data-l="Margem" class="n">@r.MargemBruta.ToString("C")</td><td data-l="Em %" class="n">@(r.Percentual?.ToString("0.0%"))</td></tr>
+            </tfoot>
+        </table>
+        <p class="sm mut rodape">Do que foi vendido em @dias dias, com o preço e o custo do dia de cada venda. A menor margem aparece primeiro.</p>
+    }
+</section>

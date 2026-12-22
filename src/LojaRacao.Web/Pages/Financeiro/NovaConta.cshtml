@@ -1,0 +1,14 @@
+@page "/financeiro/nova-conta"
+@model LojaRacao.Web.Pages.Financeiro.NovaContaModel
+@{ ViewData["Title"] = "Nova conta a pagar"; }
+<div class="head"><h1>Nova conta a pagar</h1></div>
+<form method="post" class="estreito">
+    <label>Para quem<input asp-for="Fornecedor" autocomplete="off"></label>
+    <label>Descrição<input asp-for="Descricao" autocomplete="off"></label>
+    <div class="f2">
+        <label>Valor em R$<input asp-for="Valor" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label>Vencimento<input asp-for="Vencimento" type="date"></label>
+    </div>
+    <partial name="_Erros" />
+    <div class="row"><button class="p">Salvar</button><a class="btn" href="/financeiro">Cancelar</a></div>
+</form>
