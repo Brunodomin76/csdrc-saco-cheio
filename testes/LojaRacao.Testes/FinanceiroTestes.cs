@@ -269,6 +269,64 @@ public class ContasTestes(Site site) : ComFinanceiro(site)
     }
 
     [Fact]
+    public async Task Cancelar_tira_a_conta_das_telas_e_guarda_o_motivo()
+    {
+        var (c, outra) = (await LojaAberta(200m), await LojaAberta());
+        var (errada, certa) = (await APagar(c, 999m, 1), await APagar(c, 10m, 1));
+        var receber = await CriarDivida(c, await Cliente(c, 100m), 20m);
+        Task<Resultado?> Cancelar(Conta quem, long id, string motivo = Motivo) => Contas(quem, x => x.CancelarAsync(id, motivo));
+
+        Assert.False((await Cancelar(c, errada, "  curta    "))!.Ok);
+        Assert.Null(await Cancelar(c, receber)); // fiado só sai pelo estorno da venda
+        Assert.Null(await Cancelar(outra, errada));
+        Assert.Equal(2, (await Contas(c, x => x.ListarAsync(TiposDeConta.Pagar))).Count);
+
+        Assert.Null((await Cancelar(c, errada))!.Erro);
+        Assert.False((await Cancelar(c, errada))!.Ok);
+        Assert.False((await Contas(c, x => x.PagarAsync(errada)))!.Ok);
+        Assert.Equal(certa, Assert.Single(await Contas(c, x => x.ListarAsync(TiposDeConta.Pagar))).Conta.Id);
+        Assert.Equal($"{Reais(10m)} a pagar em até 3 dias", Assert.Single(await Pendencias(c), p => p.Titulo.Contains("a pagar")).Titulo);
+        Assert.Equal(200m, await Esperado(c));
+        var registro = await Site.NoBanco(c.LojaId, db => db.Auditoria.SingleAsync(a => a.Acao == "Cancelou conta a pagar"));
+        Assert.Equal((errada, Motivo, c.Id), (registro.EntidadeId, registro.Justificativa, registro.UsuarioId));
+
+        await Contas(c, x => x.PagarAsync(certa));
+        Assert.False((await Cancelar(c, certa))!.Ok);
+    }
+
+    [Fact]
+    public async Task Pagar_e_cancelar_ao_mesmo_tempo_so_um_vale()
+    {
+        var c = await LojaAberta();
+        for (var rodada = 0; rodada < 8; rodada++)
+        {
+            var conta = await APagar(c);
+            var r = await Task.WhenAll(Enumerable.Range(0, 6).Select(i =>
+                Contas(c, x => i % 2 == 0 ? x.PagarAsync(conta) : x.CancelarAsync(conta, Motivo))));
+            Assert.Single(r, x => x!.Ok);
+        }
+        Assert.Equal(0, await Site.NoBanco(c.LojaId, db => db.Contas.CountAsync(x => x.QuitadaEm != null && x.CanceladaEm != null)));
+    }
+
+    [Fact]
+    public async Task Cancelar_pela_tela()
+    {
+        var c = await LojaAberta();
+        var (gerente, _) = await Site.Entrar(Cargos.Gerencia, c.LojaId);
+        var tela = $"/financeiro/contas/{await APagar(c, 77m)}/cancelar";
+        Assert.Contains($"href=\"{tela}\"", await gerente.Html("/financeiro"));
+        await Navegador.RecusadoComMensagem(await gerente.Post(tela, null, ("Justificativa", "")));
+        await Navegador.RecusadoComMensagem(await gerente.Post(tela, null, ("Justificativa", "curta")));
+        Assert.Equal(HttpStatusCode.Redirect, (await gerente.Post(tela, null, ("Justificativa", Motivo))).StatusCode);
+        Assert.Contains("Nenhuma conta a pagar", await gerente.Html("/financeiro"));
+        Assert.Contains("já foi cancelada", await gerente.Html(tela));
+        Assert.Contains("Justificativa: " + Motivo, await gerente.Html("/historico"));
+
+        var alheia = await APagar(await Site.CriarLoja());
+        Assert.Equal(HttpStatusCode.NotFound, (await gerente.Get($"/financeiro/contas/{alheia}/cancelar")).StatusCode);
+    }
+
+    [Fact]
     public async Task Entrada_pela_tela_pede_o_fornecedor_so_quando_ha_conta()
     {
         var c = await Site.CriarLoja();

@@ -1,0 +1,27 @@
+@page "/financeiro/contas/{id:long}/cancelar"
+@model LojaRacao.Web.Pages.Financeiro.CancelarModel
+@{
+    ViewData["Title"] = "Cancelar conta a pagar";
+    var c = Model.Conta;
+}
+<div class="head"><h1>Cancelar conta a pagar</h1></div>
+<p><b>@c.Fornecedor</b>: @c.Descricao, @c.Valor.ToString("C"), vencimento @c.Vencimento.ToString("dd/MM/yyyy").</p>
+@if (c is { QuitadaEm: null, CanceladaEm: null })
+{
+    <p class="mut">
+        Use para uma conta lançada errado. Ela sai do Financeiro e do Início, e o registro continua no Histórico. Não dá para desfazer.
+        Se a conta veio de uma entrada de estoque, os produtos continuam no estoque.
+    </p>
+    <section class="estreito">
+        <form method="post">
+            <label>Justificativa, com pelo menos 10 caracteres<textarea asp-for="Justificativa" rows="3"></textarea></label>
+            <partial name="_Erros" />
+            <div class="row"><button class="p">Cancelar conta</button><a class="btn" href="/financeiro#pagar">Voltar</a></div>
+        </form>
+    </section>
+}
+else
+{
+    <p>@(c.CanceladaEm is not null ? "Esta conta já foi cancelada." : "Esta conta já foi paga e não pode ser cancelada.")</p>
+    <p><a class="btn" href="/financeiro#pagar">Voltar</a></p>
+}

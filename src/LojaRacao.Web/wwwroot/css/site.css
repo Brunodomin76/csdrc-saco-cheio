@@ -279,6 +279,7 @@ form { display: grid; gap: 14px; }
     }
     .stack td:empty { display: none; }
     .list li { flex-wrap: wrap; }
+    .list .acoes { flex-basis: 100%; }
     .bars { gap: 3px; }
     .bars span { font-size: 0; }
     .bars div:nth-child(3n+2) span { font-size: 13px; }

@@ -255,6 +255,8 @@ A venda conta no dia em que foi feita, também no fiado e no pagamento na entreg
 
 Pagar uma conta não mexe no caixa. Quem paga com dinheiro da gaveta registra também a retirada.
 
+Conta a pagar lançada errado é cancelada com justificativa, enquanto não for paga. O cancelamento não desfaz a entrada de estoque que criou a conta.
+
 Margem bruta = vendas menos custo dos itens vendidos. Não desconta aluguel, salários, impostos nem perdas; a tela precisa dizer isso.
 
 ## 6. Permissões
@@ -447,7 +449,7 @@ Só depois dos bloqueios o serviço lê saldos e valida as regras. Esses comando
 | `/clientes` | Salvar cliente, salvar pet |
 | `/entregas` | Saiu, concluir |
 | `/caixa` | Abrir, retirar, fechar |
-| `/financeiro` | Lançar conta, pagar, receber |
+| `/financeiro` | Lançar conta, pagar, cancelar, receber |
 | `/historico` | Só leitura |
 | `/usuarios`, `/configuracoes` | Pessoas, cargos e regras da loja |
 | `/saude` | Situação do servidor e do banco, sem dados da loja |

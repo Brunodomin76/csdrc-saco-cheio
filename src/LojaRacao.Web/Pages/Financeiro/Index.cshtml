@@ -28,10 +28,13 @@
                     <b>@c.Conta.Valor.ToString("C")</b>
                     @if (c.Aberta)
                     {
-                        <form method="post" asp-page-handler="Pagar">
-                            <input type="hidden" name="contaId" value="@c.Conta.Id">
-                            <button aria-label="Pagar @c.Quem, @c.Conta.Valor.ToString("C")" data-confirma="Marcar como paga a conta de @c.Conta.Valor.ToString("C") para @c.Quem? Não dá para desfazer.">Pagar</button>
-                        </form>
+                        <div class="row acoes">
+                            <form method="post" asp-page-handler="Pagar">
+                                <input type="hidden" name="contaId" value="@c.Conta.Id">
+                                <button aria-label="Pagar @c.Quem, @c.Conta.Valor.ToString("C")" data-confirma="Marcar como paga a conta de @c.Conta.Valor.ToString("C") para @c.Quem? Não dá para desfazer.">Pagar</button>
+                            </form>
+                            <a class="btn" href="/financeiro/contas/@c.Conta.Id/cancelar" aria-label="Cancelar a conta de @c.Quem, @c.Conta.Valor.ToString("C")">Cancelar</a>
+                        </div>
                     }
                 </li>
             }

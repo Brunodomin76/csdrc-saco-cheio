@@ -70,6 +70,25 @@ public class ServicoDeContas(
         return Resultado.Sucesso;
     });
 
+    public Task<ContaFinanceira?> ObterAPagarAsync(long contaId) =>
+        db.Contas.AsNoTracking().SingleOrDefaultAsync(c => c.Id == contaId && c.Tipo == TiposDeConta.Pagar);
+
+    /// <summary>Para conta lançada errado. O fiado só é cancelado pelo estorno da venda. Nulo quando não existe nesta loja.</summary>
+    public Task<Resultado?> CancelarAsync(long contaId, string justificativa) => db.EmTransacaoAsync(async () =>
+    {
+        if (await BloquearAsync(contaId) is not { Tipo: TiposDeConta.Pagar } conta) return null;
+        if (conta.QuitadaEm is not null) return Resultado.Falha("Esta conta já foi paga e não pode ser cancelada.");
+        if (conta.CanceladaEm is not null) return Resultado.Falha("Esta conta já foi cancelada.");
+        justificativa = justificativa.Trim();
+        if (justificativa.Length < ServicoDeEstoque.MinimoDaJustificativa)
+            return Resultado.Falha($"Escreva a justificativa com pelo menos {ServicoDeEstoque.MinimoDaJustificativa} caracteres.");
+
+        conta.CanceladaEm = relogio.GetUtcNow();
+        auditor.Registrar("Cancelou conta a pagar", "conta", conta.Id,
+            depois: new { conta.Fornecedor, conta.Descricao, conta.Valor, conta.Vencimento }, justificativa: justificativa);
+        return Resultado.Sucesso;
+    });
+
     /// <summary>Regra F3: a conta é recebida inteira, e o valor entra no caixa aberto. Nulo quando não existe nesta loja.</summary>
     /// <param name="clienteId">O cliente da tela em que a pessoa está, ou nulo quando a tela mostra os de todos.</param>
     public Task<Resultado?> ReceberAsync(long? clienteId, long contaId, string meio) => db.EmTransacaoAsync(async () =>
