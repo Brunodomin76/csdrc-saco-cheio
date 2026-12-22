@@ -18,7 +18,11 @@ C# com ASP.NET Core (Razor Pages) no .NET 10, Entity Framework Core e PostgreSQL
 
 ## Abrir no Windows com dois cliques
 
-Instale o SDK do .NET 10 e o Docker Desktop, deixe o Docker aberto e abra o `rodar.cmd`. Ele liga o banco, cria as tabelas, carrega a loja de exemplo e abre o navegador. Na primeira vez, pede que você crie a senha de entrada. Para abrir de novo, use o mesmo arquivo.
+Abra o `rodar.cmd`. Ele oferece instalar o que faltar (SDK do .NET 10 e PostgreSQL 18), cria os bancos e as tabelas, carrega a loja de exemplo e abre o navegador. Na primeira vez, pede a senha do PostgreSQL e que você crie a senha de entrada. Rodar de novo só faz o que faltar.
+
+- **Com Docker:** não é necessário. Se o Docker Desktop estiver aberto e o PostgreSQL 18 não estiver instalado, o banco fica nele.
+- **Testes:** abra o `testar.cmd`. Ele usa só o banco `loja_teste`, que é apagado a cada vez. Com o banco no Docker, defina antes a conexão `LojaTeste`, como em "Como começar".
+- **Outra porta:** se o PostgreSQL não usar a 5432, rode `rodar.cmd -Porta 5433` na primeira vez.
 
 ## Como começar
 

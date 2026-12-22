@@ -1,9 +1,19 @@
 ﻿# Prepara e abre o sistema neste computador. Pode rodar de novo quando quiser: só faz o que faltar.
-# Quem começa é o rodar.cmd. Usa o Docker para o banco, a não ser que ConnectionStrings:Loja já esteja definida.
+# Quem começa é o rodar.cmd, ou o testar.cmd para rodar os testes. O banco fica no PostgreSQL deste computador; o Docker
+# só entra se já estiver aberto e o PostgreSQL não estiver instalado. Se ConnectionStrings:Loja já estiver definida, vale ela.
+param(
+    [switch]$Testar,
+    # Só precisa ser informada se o PostgreSQL não usar a porta padrão.
+    [int]$Porta = 5432
+)
 
 # O PowerShell 5 trataria qualquer aviso dos programas como falha. Aqui, o que vale é o código de saída de cada um.
 $ErrorActionPreference = 'Continue'
 Set-Location -LiteralPath $PSScriptRoot
+# Sem isto, o PowerShell 5 estraga acentos ao passar texto para outro programa.
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
+# E isto evita um caractere invisível no começo do texto, que o dotnet user-secrets recusa.
+[Console]::InputEncoding = $OutputEncoding
 
 $projeto = 'src/LojaRacao.Web'
 $banco = 'loja-pg'
@@ -17,9 +27,33 @@ function Parar($mensagem) {
 function Passo($texto) { Write-Host ''; Write-Host "== $texto" -ForegroundColor Cyan }
 function Existe($programa) { $null -ne (Get-Command $programa -ErrorAction SilentlyContinue) }
 
+function Instalar($nome, $pacote, $opcoes) {
+    if (-not (Existe winget)) { Parar "Falta $nome. Instale e rode de novo." }
+    if ((Read-Host "Falta $nome. Instalar agora? (S/N)") -notmatch '^\s*s') { Parar "Sem $nome não dá para continuar." }
+    winget install --id $pacote --exact --source winget @opcoes
+    if ($LASTEXITCODE -ne 0) { Parar "A instalação de $nome não terminou. Veja a mensagem acima." }
+    $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+}
+function TemSdk { (Existe dotnet) -and [bool](@(dotnet --list-sdks) -match '^10\.') }
+function AcharPsql {
+    Get-ChildItem "$env:ProgramFiles\PostgreSQL\*\bin\psql.exe" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Directory.Parent.Name -match '^\d+$' -and [int]$_.Directory.Parent.Name -ge 18 } |
+        Sort-Object { [int]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
+function LerConexao($nome) {
+    $linha = @(dotnet user-secrets --project $projeto list) -match "^ConnectionStrings:$nome = "
+    if ($linha) { @($linha)[0].Substring("ConnectionStrings:$nome = ".Length) }
+}
+function Conexao($base, $senha) {
+    $c = New-Object System.Data.Common.DbConnectionStringBuilder
+    $c['Host'] = 'localhost'; $c['Port'] = $Porta; $c['Database'] = $base; $c['Username'] = 'postgres'; $c['Password'] = $senha
+    $c.ConnectionString
+}
+
 Passo 'Conferindo o que está instalado'
-if (-not (Existe dotnet) -or -not (@(dotnet --list-sdks) -match '^10\.')) {
-    Parar "Falta o SDK do .NET 10. Instale com o comando abaixo, feche esta janela e rode de novo:`n  winget install Microsoft.DotNet.SDK.10"
+if (-not (TemSdk)) {
+    Instalar 'o SDK do .NET 10' 'Microsoft.DotNet.SDK.10' @()
+    if (-not (TemSdk)) { Parar 'O SDK foi instalado. Feche esta janela e rode de novo.' }
 }
 
 $segredos = @(dotnet user-secrets --project $projeto list)
@@ -31,13 +65,64 @@ if ($temDocker) {
     docker info *> $null
     $temDocker = $LASTEXITCODE -eq 0
 }
-if (-not $temConexao -and -not $temDocker) {
-    if (Existe docker) { Parar 'O Docker está fechado. Abra o Docker Desktop, espere ele iniciar e rode de novo.' }
-    Parar "Falta o Docker, usado para o banco de dados. Instale com o comando abaixo, reinicie o computador, abra o Docker Desktop e rode de novo:`n  winget install Docker.DockerDesktop"
+
+# A porta 5434 é a que este arquivo usa quando cria o banco no Docker.
+$conexaoNoDocker = $temConexao -and (LerConexao 'Loja') -match '(?i)host=localhost;port=5434;'
+if ($conexaoNoDocker -and -not $temDocker) {
+    Write-Host 'Da última vez, o banco ficou no Docker, que está fechado ou não está mais instalado.'
+    if ((Read-Host 'Passar a usar o PostgreSQL deste computador, começando de novo com a loja de exemplo? (S/N)') -notmatch '^\s*s') {
+        Parar 'Para continuar com os dados de antes, abra o Docker Desktop, espere ele iniciar e rode de novo.'
+    }
+    $temConexao = $conexaoNoDocker = $false
+}
+
+$psql = AcharPsql
+if (-not $temConexao -and ($psql -or -not $temDocker)) {
+    if (-not $psql) {
+        Write-Host 'O instalador do PostgreSQL vai pedir para você criar uma senha. Anote: ela será usada daqui a pouco.'
+        Instalar 'o PostgreSQL 18' 'PostgreSQL.PostgreSQL.18' @('--interactive')
+        $psql = AcharPsql
+        if (-not $psql) { Parar 'Não encontrei o PostgreSQL 18. Confira a instalação e rode de novo.' }
+    }
+
+    Passo 'Preparando o banco no PostgreSQL deste computador'
+    $entrou = $false
+    for ($i = 0; $i -lt 3 -and -not $entrou; $i++) {
+        # Quem já usa a variável PGPASSWORD não precisa digitar.
+        if ($i -gt 0 -or -not $env:PGPASSWORD) {
+            $digitada = Read-Host 'Senha do usuário postgres, criada na instalação do PostgreSQL' -AsSecureString
+            $env:PGPASSWORD = (New-Object System.Net.NetworkCredential('', $digitada)).Password
+        }
+        & $psql -w -h localhost -p $Porta -U postgres -d postgres -Atc 'select 1' | Out-Null
+        $entrou = $LASTEXITCODE -eq 0
+    }
+    if (-not $entrou) { Parar 'Não consegui entrar no PostgreSQL. Confira a senha e se ele está ligado, e rode de novo.' }
+
+    foreach ($base in 'loja_dev', 'loja_teste') {
+        $existe = & $psql -w -h localhost -p $Porta -U postgres -d postgres -Atc "select 1 from pg_database where datname = '$base'"
+        if ($existe -ne '1') {
+            & $psql -w -h localhost -p $Porta -U postgres -d postgres -qc "create database $base"
+            if ($LASTEXITCODE -ne 0) { Parar "Não consegui criar o banco $base." }
+        }
+    }
+    # Vai pela entrada, e não como argumento, para a senha não aparecer na lista de programas abertos.
+    @{ 'ConnectionStrings:Loja' = (Conexao 'loja_dev' $env:PGPASSWORD); 'ConnectionStrings:LojaTeste' = (Conexao 'loja_teste' $env:PGPASSWORD) } |
+        ConvertTo-Json -Compress | dotnet user-secrets --project $projeto set | Out-Null
+    if ($LASTEXITCODE -ne 0) { Parar 'Não consegui guardar a conexão com o banco.' }
+    $temConexao = $true
+}
+
+if ($Testar) {
+    if (-not (LerConexao 'LojaTeste')) { Parar 'Falta a conexão ConnectionStrings:LojaTeste. Veja "Como começar" no README.' }
+    Passo 'Rodando os testes. Eles usam só o banco loja_teste, que é apagado a cada vez'
+    dotnet test --nologo
+    if ($LASTEXITCODE -ne 0) { Parar 'Algum teste falhou ou o sistema não compilou. Se ele estiver aberto em outra janela, feche-a e rode de novo.' }
+    Write-Host 'Todos os testes passaram.' -ForegroundColor Green
+    exit 0
 }
 
 $usaDocker = $false
-if ($temDocker) {
+if ($temDocker -and ($conexaoNoDocker -or -not $temConexao)) {
     docker container inspect $banco *> $null
     $usaDocker = $LASTEXITCODE -eq 0
 }
@@ -82,16 +167,33 @@ Write-Host 'Na primeira vez aparece um "fail" sobre __EFMigrationsHistory. É no
 dotnet ef database update --no-build --project $projeto
 if ($LASTEXITCODE -ne 0) { Parar 'Não consegui criar as tabelas no banco. Veja a mensagem acima.' }
 
-if ($usaDocker) {
-    Passo 'Carregando a loja de exemplo'
-    function Contar { "$(docker exec $banco psql -U postgres -d loja_dev -Atc 'select count(*) from usuario')".Trim() }
+# A loja de exemplo só entra em banco deste computador. Uma conexão para outro lugar fica como está.
+$local = $false
+if (-not $usaDocker -and $psql) {
+    $c = New-Object System.Data.Common.DbConnectionStringBuilder
+    $c.set_ConnectionString((LerConexao 'Loja'))
+    $local = "$($c['Host'])" -eq 'localhost' -and "$($c['Database'])" -eq 'loja_dev' -and $c.ContainsKey('Password') -and $c.ContainsKey('Username')
+}
+if ($usaDocker -or $local) {
+    Passo 'Conferindo a loja de exemplo'
+    $consulta = 'select count(*) from usuario'
+    if ($local) {
+        $env:PGPASSWORD = $c['Password']
+        $portaBanco = if ($c.ContainsKey('Port')) { $c['Port'] } else { 5432 }
+    }
+    function Contar {
+        if ($usaDocker) { "$(docker exec $banco psql -U postgres -d loja_dev -Atc $consulta)".Trim() }
+        else { "$(& $psql -w -h localhost -p $portaBanco -U $c['Username'] -d loja_dev -Atc $consulta)".Trim() }
+    }
     if ((Contar) -eq '0') { Write-Host 'Crie agora a senha para entrar no sistema. Ela não aparece enquanto você digita.' }
-    for ($i = 0; $i -lt 3; $i++) {
+    # No Docker, roda sempre uma vez, para acrescentar o que faltar. No PostgreSQL do computador, só se estiver vazio.
+    for ($i = 0; $i -lt 3 -and ($usaDocker -or (Contar) -eq '0'); $i++) {
         dotnet run --no-build --project $projeto -- dados-ficticios
         if ((Contar) -ne '0') { break }
     }
     if ((Contar) -eq '0') { Parar 'A loja de exemplo não foi criada. Rode de novo e use uma senha com pelo menos 12 caracteres.' }
 }
+$env:PGPASSWORD = $null
 
 dotnet dev-certs https --check --trust *> $null
 if ($LASTEXITCODE -ne 0) {
