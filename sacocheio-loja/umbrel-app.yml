@@ -1,0 +1,32 @@
+manifestVersion: 2.0
+id: sacocheio-loja
+storage:
+  dataRoot: data
+category: finance
+name: Saco Cheio (teste)
+# O GitHub Actions troca a versão e as novidades a cada publicação. Não edite à mão.
+version: "1.0.0"
+tagline: Gestão para loja de ração, em ambiente de teste
+icon: https://cdn.jsdelivr.net/gh/Brunodomin76/csdrc-saco-cheio@main/sacocheio-loja/icone.svg
+description: >-
+  Estoque por lote e validade, vendas a granel, clientes e pets, entregas, caixa e financeiro.
+
+
+  Este é o ambiente de teste, com loja, pessoas e valores inventados. Não cadastre dados reais de clientes.
+
+
+  Usuários: balcao.exemplo, entregador.exemplo e gerencia.exemplo. A senha é a mesma para os três.
+releaseNotes: ""
+developer: Saco Cheio
+website: https://github.com/Brunodomin76/csdrc-saco-cheio
+repo: https://github.com/Brunodomin76/csdrc-saco-cheio
+support: https://github.com/Brunodomin76/csdrc-saco-cheio/issues
+port: 7480
+# O login só funciona com HTTPS.
+requiresHttps: true
+gallery: []
+path: ""
+defaultUsername: balcao.exemplo
+deterministicPassword: true
+submitter: Saco Cheio
+submission: https://github.com/Brunodomin76/csdrc-saco-cheio

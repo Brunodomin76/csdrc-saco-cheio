@@ -1,0 +1,122 @@
+# Toda mudança é testada. O que entra na main e passa nos testes vira uma atualização no Umbrel.
+name: Testar e publicar
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'prototipo/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Um pedido novo cancela o teste antigo, mas uma publicação começada vai até o fim.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGEM: ghcr.io/brunodomin76/csdrc-saco-cheio
+
+jobs:
+  testes:
+    name: Testes automáticos
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: loja_teste
+          POSTGRES_PASSWORD: so-no-teste
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 5s --health-retries 20
+    env:
+      ConnectionStrings__LojaTeste: Host=localhost;Database=loja_teste;Username=postgres;Password=so-no-teste
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet test testes/LojaRacao.Testes
+
+  ensaio:
+    name: Ensaio do Umbrel
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construir como o Umbrel vai receber
+        run: |
+          versao=$(yq '.version' sacocheio-loja/umbrel-app.yml)
+          docker build -t "$IMAGEM:sistema-$versao" -f producao/Dockerfile .
+          docker build -t "$IMAGEM:banco-$versao" -f producao/umbrel/banco.Dockerfile producao
+      - name: Instalar, entrar e reiniciar
+        run: bash producao/umbrel/ensaiar.sh
+
+  publicar:
+    name: Publicar para o Umbrel
+    needs: [testes, ensaio]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      packages: write
+    env:
+      VERSAO: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 30
+      # O Umbrel pode ser um PC comum (amd64) ou um Raspberry Pi (arm64).
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: producao/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          provenance: false
+          push: true
+          tags: ${{ env.IMAGEM }}:sistema-${{ env.VERSAO }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: producao
+          file: producao/umbrel/banco.Dockerfile
+          platforms: linux/amd64,linux/arm64
+          provenance: false
+          push: true
+          tags: ${{ env.IMAGEM }}:banco-${{ env.VERSAO }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+
+      - name: Conferir se o Umbrel consegue baixar
+        run: |
+          docker logout ghcr.io
+          for parte in sistema banco; do
+            if ! docker manifest inspect "$IMAGEM:$parte-$VERSAO" > /dev/null; then
+              echo "::error::O pacote no GitHub ainda é privado. Torne-o público uma vez, como explica o producao/umbrel/README.md, e rode de novo."
+              exit 1
+            fi
+          done
+
+      - name: Avisar o Umbrel da versão nova
+        run: |
+          NOVIDADES=$(git log -20 --no-merges --invert-grep --grep='^Umbrel: versão' --pretty='- %s' | head -5 | sed G)
+          export NOVIDADES
+          yq -i '.version = strenv(VERSAO) | .releaseNotes = strenv(NOVIDADES)' sacocheio-loja/umbrel-app.yml
+          sed -i -E "s#($IMAGEM:(sistema|banco))-[0-9.]+#\1-$VERSAO#" sacocheio-loja/docker-compose.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Umbrel: versão $VERSAO" -- sacocheio-loja
+          git pull --rebase
+          git push

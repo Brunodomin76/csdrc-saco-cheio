@@ -1,4 +1,5 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS compilar
+# Compila no processador de quem constrói; o resultado roda em qualquer um.
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS compilar
 WORKDIR /fonte
 ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
 COPY global.json Directory.Build.props ./

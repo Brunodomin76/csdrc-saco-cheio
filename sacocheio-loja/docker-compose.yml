@@ -1,0 +1,94 @@
+# Ambiente de teste no Umbrel. Para a loja de verdade, veja producao/README.md.
+# O GitHub Actions troca o número das imagens a cada publicação.
+services:
+  # O umbrelOS lê estes valores para abrir o sistema na porta do umbrel-app.yml.
+  app_proxy:
+    environment:
+      APP_HOST: sacocheio-loja_sistema_1
+      APP_PORT: 8080
+
+  sistema:
+    image: ghcr.io/brunodomin76/csdrc-saco-cheio:sistema-1.0.0
+    user: "1000:1000"
+    init: true
+    restart: on-failure
+    environment:
+      ConnectionStrings__Loja: Host=sacocheio-loja_banco_1;Database=loja;Username=loja_app;Password=${APP_SACOCHEIO_LOJA_SENHA_APP};GSS Encryption Mode=Disable
+      Chaves__Pasta: /chaves
+      # Quem abrir por http:// é levado para https:// nesta porta.
+      ASPNETCORE_HTTPS_PORT: ${APP_PROXY_PORT}
+      # Só o próprio Umbrel e a verificação de saúde podem dizer que o acesso veio por HTTPS.
+      Proxy__Enderecos__0: 10.21.0.1
+      Proxy__Enderecos__1: 127.0.0.1
+    volumes:
+      - ${APP_DATA_DIR}/data/login:/chaves
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      atualizacao:
+        condition: service_completed_successfully
+    healthcheck:
+      # A imagem não traz curl; o bash abre a conexão sozinho.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /saude HTTP/1.0\r\nHost:localhost\r\nX-Forwarded-For:127.0.0.1\r\nX-Forwarded-Proto:https\r\n\r\n' >&3; grep -q '^Healthy' <&3
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  banco:
+    image: ghcr.io/brunodomin76/csdrc-saco-cheio:banco-1.0.0
+    restart: on-failure
+    environment:
+      POSTGRES_DB: loja
+      POSTGRES_PASSWORD: ${APP_SACOCHEIO_LOJA_SENHA_POSTGRES}
+      SENHA_APP: ${APP_SACOCHEIO_LOJA_SENHA_APP}
+      SENHA_BACKUP: ${APP_SACOCHEIO_LOJA_SENHA_BACKUP}
+    volumes:
+      - ${APP_DATA_DIR}/data/banco:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres -d loja
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 60s
+
+  # Roda e termina a cada início: deixa as tabelas do banco na versão do sistema.
+  atualizacao:
+    image: ghcr.io/brunodomin76/csdrc-saco-cheio:banco-1.0.0
+    entrypoint: ["atualizar-banco"]
+    environment:
+      PGHOST: sacocheio-loja_banco_1
+      PGUSER: postgres
+      PGDATABASE: loja
+      PGPASSWORD: ${APP_SACOCHEIO_LOJA_SENHA_POSTGRES}
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  # Roda e termina a cada início: cria a loja de exemplo e não mexe no que já existe.
+  exemplo:
+    image: ghcr.io/brunodomin76/csdrc-saco-cheio:sistema-1.0.0
+    user: "1000:1000"
+    environment:
+      # Os dados de exemplo só carregam neste modo. O sistema aberto no navegador não roda nele.
+      ASPNETCORE_ENVIRONMENT: Development
+      HOME: /tmp
+      ConnectionStrings__Loja: Host=sacocheio-loja_banco_1;Database=loja;Username=loja_app;Password=${APP_SACOCHEIO_LOJA_SENHA_APP};GSS Encryption Mode=Disable
+      SENHA_EXEMPLO: ${APP_PASSWORD}
+    entrypoint:
+      - bash
+      - -c
+      # Quando a loja já existe, o comando avisa e termina com erro; isso é o normal.
+      - printf '%s\n%s\n' "$$SENHA_EXEMPLO" "$$SENHA_EXEMPLO" | dotnet LojaRacao.Web.dll dados-ficticios || true
+    depends_on:
+      atualizacao:
+        condition: service_completed_successfully
