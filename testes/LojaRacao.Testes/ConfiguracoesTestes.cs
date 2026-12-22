@@ -45,8 +45,17 @@ public class ConfiguracoesTestes(Site site) : IClassFixture<Site>
     public async Task Valor_invalido_e_recusado_no_servidor(string desconto, string prazo, string fuso)
     {
         var (gerente, conta) = await site.Entrar(Cargos.Gerencia);
-        Assert.Equal(HttpStatusCode.OK, (await gerente.Post("/configuracoes", null, Campos(desconto, prazo, fuso))).StatusCode);
+        await Navegador.RecusadoComMensagem(await gerente.Post("/configuracoes", null, Campos(desconto, prazo, fuso)));
         Assert.NotEqual("Loja Nova", (await Loja(conta.LojaId)).Nome);
+    }
+
+    [Fact]
+    public async Task Erro_de_numero_diz_qual_campo_corrigir()
+    {
+        var (gerente, _) = await site.Entrar(Cargos.Gerencia);
+        var html = WebUtility.HtmlDecode(await (await gerente.Post("/configuracoes", null, Campos("5.5", "abc"))).Content.ReadAsStringAsync());
+        Assert.Contains("Desconto: informe um número, com vírgula", html);
+        Assert.Contains("Prazo do fiado: confira o valor.", html);
     }
 
     [Theory]
@@ -89,14 +98,19 @@ public class ConfiguracoesTestes(Site site) : IClassFixture<Site>
     public async Task Dados_ficticios_so_em_Development_e_uma_vez()
     {
         Task<Resultado> Carregar(string ambiente) => site.NaLoja(null,
-            s => Executor.CarregarFicticiosAsync(s, new HostingEnvironment { EnvironmentName = ambiente }, Site.Senha));
+            s => DadosFicticios.CarregarAsync(s, new HostingEnvironment { EnvironmentName = ambiente }, () => Site.Senha));
 
         Assert.False((await Carregar(Environments.Production)).Ok);
         Assert.False((await Carregar(Environments.Staging)).Ok);
         Assert.Null((await Carregar(Environments.Development)).Erro);
         Assert.False((await Carregar(Environments.Development)).Ok);
 
-        await site.Abrir().Entrar(Executor.UsuarioFicticio);
+        var gerente = site.Abrir();
+        await gerente.Entrar(DadosFicticios.Gerente);
+        await gerente.LigarDuasEtapas();
+        var estoque = await gerente.Html("/estoque");
+        Assert.Contains("Campo Forte cães adultos 15 kg", estoque);
+        Assert.Contains("venceu em", estoque);
         await site.Abrir().Entrar("entregador.exemplo");
     }
 }

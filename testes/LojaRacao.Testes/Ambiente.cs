@@ -52,10 +52,10 @@ public class Site : WebApplicationFactory<Program>
     public static string Unico(string prefixo) => $"{prefixo}{Interlocked.Increment(ref sequencia)}";
 
     /// <summary>Executa com os serviços do site, como se fosse alguém da loja informada.</summary>
-    public async Task<T> NaLoja<T>(long? lojaId, Func<IServiceProvider, Task<T>> acao)
+    public async Task<T> NaLoja<T>(long? lojaId, Func<IServiceProvider, Task<T>> acao, long? pessoaId = null)
     {
         await using var escopo = Services.CreateAsyncScope();
-        if (lojaId is { } id) escopo.ServiceProvider.GetRequiredService<LojaAtual>().Definir(id);
+        if (lojaId is { } id) escopo.ServiceProvider.GetRequiredService<LojaAtual>().Definir(id, pessoaId);
         return await acao(escopo.ServiceProvider);
     }
 

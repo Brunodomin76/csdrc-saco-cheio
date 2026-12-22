@@ -29,9 +29,13 @@ public partial class LeitorDecimal : IModelBinder, IModelBinderProvider
         if (Ler(enviado.FirstValue, out var valor))
             contexto.Result = ModelBindingResult.Success(valor);
         else if (!string.IsNullOrWhiteSpace(enviado.FirstValue))
-            contexto.ModelState.TryAddModelError(contexto.ModelName, "Informe um número, com vírgula antes das casas decimais.");
-        else if (!contexto.ModelMetadata.IsReferenceOrNullableType)
-            contexto.ModelState.TryAddModelError(contexto.ModelName, "Preencha este campo.");
+            contexto.ModelState.TryAddModelError(contexto.ModelName,
+                $"{contexto.ModelMetadata.GetDisplayName()}: informe um número, com vírgula antes das casas decimais.");
+        else if (contexto.ModelMetadata.IsReferenceOrNullableType)
+            // Vazio é uma leitura válida. Sem dizer isso, o formulário seria recusado sem nenhuma mensagem.
+            contexto.Result = ModelBindingResult.Success(null);
+        else
+            contexto.ModelState.TryAddModelError(contexto.ModelName, $"{contexto.ModelMetadata.GetDisplayName()}: preencha este campo.");
         return Task.CompletedTask;
     }
 

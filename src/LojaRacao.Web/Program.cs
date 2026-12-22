@@ -5,6 +5,7 @@ using LojaRacao.Web.Comandos;
 using LojaRacao.Web.Dados;
 using LojaRacao.Web.Infra;
 using LojaRacao.Web.Modulos.Configuracoes;
+using LojaRacao.Web.Modulos.Estoque;
 using LojaRacao.Web.Seguranca;
 using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -25,6 +26,8 @@ servicos.AddScoped<LojaAtual>();
 servicos.AddScoped<Auditor>();
 servicos.AddScoped<ServicoDeAcessos>();
 servicos.AddScoped<ServicoDaLoja>();
+servicos.AddScoped<ServicoDeProdutos>();
+servicos.AddScoped<ServicoDeEstoque>();
 
 servicos.AddDbContext<LojaContexto>((provedor, opcoes) => opcoes.UseNpgsql(
     provedor.GetRequiredService<IConfiguration>().GetConnectionString("Loja")
@@ -97,7 +100,7 @@ servicos.AddRazorPages().AddMvcOptions(o =>
     textos.SetValueMustNotBeNullAccessor(_ => "Preencha este campo.");
     textos.SetValueIsInvalidAccessor(_ => "Confira o valor deste campo.");
     textos.SetValueMustBeANumberAccessor(_ => "Informe um número.");
-    textos.SetAttemptedValueIsInvalidAccessor((_, _) => "Confira o valor deste campo.");
+    textos.SetAttemptedValueIsInvalidAccessor((_, campo) => $"{campo}: confira o valor.");
     textos.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => "Confira o valor informado.");
 });
 

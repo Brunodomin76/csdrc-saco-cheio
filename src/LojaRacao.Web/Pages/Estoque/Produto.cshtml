@@ -1,0 +1,5 @@
+@page "/estoque/produtos/{id:long}"
+@model LojaRacao.Web.Pages.Estoque.ProdutoModel
+@{ ViewData["Title"] = "Editar produto"; }
+<div class="head"><h1>Editar produto</h1></div>
+<partial name="_FormularioDeProduto" model="Model" />

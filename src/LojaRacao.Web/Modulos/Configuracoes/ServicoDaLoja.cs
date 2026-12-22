@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LojaRacao.Web.Modulos.Configuracoes;
 
-public class ServicoDaLoja(LojaContexto db, LojaAtual atual, Auditor auditor, ServicoDeAcessos acessos)
+public class ServicoDaLoja(LojaContexto db, LojaAtual atual, Auditor auditor, ServicoDeAcessos acessos, TimeProvider relogio)
 {
     public static readonly IReadOnlyDictionary<string, string> Fusos = new Dictionary<string, string>
     {
@@ -15,6 +15,13 @@ public class ServicoDaLoja(LojaContexto db, LojaAtual atual, Auditor auditor, Se
     };
 
     public Task<Loja> ObterAsync() => db.Lojas.AsNoTracking().SingleAsync();
+
+    /// <summary>O dia de hoje no fuso da loja.</summary>
+    public async Task<DateOnly> HojeAsync()
+    {
+        var fuso = await db.Lojas.Select(l => l.Fuso).SingleAsync();
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(relogio.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(fuso)).DateTime);
+    }
 
     /// <summary>Cria a loja e a primeira pessoa da Gerência. Usado só pelos comandos de terminal.</summary>
     public async Task<Resultado> CriarAsync(string nome, string nomePessoa, string usuario, string senha)

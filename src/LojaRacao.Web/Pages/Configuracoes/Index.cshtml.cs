@@ -17,10 +17,10 @@ public class IndexModel(ServicoDaLoja lojas) : PageModel
     [BindProperty, Required(ErrorMessage = "Escolha o fuso horário.")]
     public string Fuso { get; set; } = "";
 
-    [BindProperty, Required(ErrorMessage = "Informe o desconto máximo.")]
+    [BindProperty, Display(Name = "Desconto"), Required(ErrorMessage = "Informe o desconto máximo.")]
     public decimal? DescontoMaxPct { get; set; }
 
-    [BindProperty, Required(ErrorMessage = "Informe o prazo do fiado.")]
+    [BindProperty, Display(Name = "Prazo do fiado"), Required(ErrorMessage = "Informe o prazo do fiado.")]
     public int? PrazoFiadoDias { get; set; }
 
     public SelectList Opcoes { get; } = new(ServicoDaLoja.Fusos, "Key", "Value");

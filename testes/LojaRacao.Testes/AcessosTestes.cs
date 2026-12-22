@@ -48,7 +48,7 @@ public class AcessosTestes(Site site) : IClassFixture<Site>
         var antes = (await Auditoria(quem.LojaId)).Count;
         var r = await gerente.Post("/usuarios/novo", null,
             ("Nome", nome), ("Usuario", usuario == "ok" ? Site.Unico("x") : usuario), ("Cargo", cargo), ("Senha", senha));
-        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        await Navegador.RecusadoComMensagem(r);
         Assert.Equal(2, await site.NoBanco(quem.LojaId, db => db.Users.CountAsync()));
         Assert.Equal(antes, (await Auditoria(quem.LojaId)).Count);
     }

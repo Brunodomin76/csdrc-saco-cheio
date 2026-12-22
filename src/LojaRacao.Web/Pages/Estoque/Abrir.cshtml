@@ -1,0 +1,18 @@
+@page "/estoque/abrir/{id:long}"
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Estoque
+@model LojaRacao.Web.Pages.Estoque.AbrirModel
+@{ ViewData["Title"] = "Abrir saco"; }
+<div class="head"><h1>Abrir saco</h1></div>
+@if (Model.Abertura is { } a)
+{
+    <p>Sai 1 unidade de <b>@a.Saco.Nome</b> e entram @Medida.Texto(a.Saco.PesoG!.Value, Unidades.Quilo) em <b>@a.Granel.Nome</b>.</p>
+    <p>Pegue o saco do lote <b>@a.Lote.Codigo</b>, com validade @a.Lote.Validade.ToString("dd/MM/yyyy"): é o que vence antes.</p>
+}
+<partial name="_Erros" />
+<section>
+    <form method="post"><div class="row">
+        @if (Model.Abertura is not null) { <button class="p">Abrir saco</button> }
+        <a class="btn" href="/estoque">Voltar</a>
+    </div></form>
+</section>

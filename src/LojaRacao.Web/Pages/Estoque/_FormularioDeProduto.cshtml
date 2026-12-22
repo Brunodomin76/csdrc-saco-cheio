@@ -1,0 +1,42 @@
+@using LojaRacao.Web.Dados
+@model LojaRacao.Web.Pages.Estoque.FormularioDeProduto
+<form method="post" class="estreito">
+    <label>Nome<input asp-for="Nome" autocomplete="off"></label>
+    <label>Categoria<input asp-for="Categoria" list="categorias" autocomplete="off"></label>
+    <datalist id="categorias">@foreach (var c in Model.Categorias) { <option value="@c"></option> }</datalist>
+    @if (Model.UnidadeFixa)
+    {
+        <p class="mut">Vendido por @(Model.Unidade == Unidades.Quilo ? "quilo" : "unidade"). Isso não muda depois do cadastro.</p>
+    }
+    else
+    {
+        <label>Vendido por
+            <select asp-for="Unidade">
+                <option value="@Unidades.Unidade">Unidade</option>
+                <option value="@Unidades.Quilo">Quilo, a granel</option>
+            </select></label>
+    }
+    <div class="f2">
+        <label>Preço em R$, por unidade ou quilo<input asp-for="Preco" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label>Estoque mínimo, em unidades ou quilos<input asp-for="Minimo" type="text" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    @if (!Model.UnidadeFixa || Model.Unidade == Unidades.Unidade)
+    {
+        <fieldset>
+            <legend>Só para embalagem fechada</legend>
+            <label>Peso da embalagem em kg, se tiver<input asp-for="PesoKg" type="text" inputmode="decimal" autocomplete="off"></label>
+            <label>Ao abrir o saco, vai para
+                <select asp-for="GranelId">
+                    <option value="">Não abre</option>
+                    @foreach (var g in Model.Granel) { <option value="@g.Id">@g.Nome</option> }
+                </select></label>
+        </fieldset>
+    }
+    @if (Model.UnidadeFixa)
+    {
+        <label class="chk"><input asp-for="Ativo"> Ativo</label>
+        <p class="sm mut">Produto desativado não recebe entrada nem é vendido. O saldo que restar continua na lista até a baixa.</p>
+    }
+    <partial name="_Erros" />
+    <div class="row"><button class="p">Salvar</button><a class="btn" href="/estoque">Cancelar</a></div>
+</form>

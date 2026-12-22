@@ -28,6 +28,13 @@ public partial class Navegador(HttpClient cliente)
             campos.Append(("__RequestVerificationToken", token)).Select(c => KeyValuePair.Create(c.Item1, c.Item2))));
     }
 
+    /// <summary>O formulário voltou e diz o que corrigir.</summary>
+    public static async Task RecusadoComMensagem(HttpResponseMessage r)
+    {
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Matches("<p class=\"bad\" role=\"alert\">[^<]+</p>", await r.Content.ReadAsStringAsync());
+    }
+
     public Task<HttpResponseMessage> TentarEntrar(string usuario, string senha = Site.Senha, string pagina = "/entrar") =>
         Post(pagina, null, ("Usuario", usuario), ("Senha", senha));
 

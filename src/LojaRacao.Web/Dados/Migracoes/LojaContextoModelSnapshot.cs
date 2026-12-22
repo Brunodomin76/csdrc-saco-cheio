@@ -66,6 +66,185 @@ namespace LojaRacao.Web.Dados.Migracoes
                         });
                 });
 
+            modelBuilder.Entity("LojaRacao.Web.Dados.Lote", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Codigo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("codigo");
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<decimal>("Custo")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("custo");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<long>("ProdutoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("produto_id");
+
+                    b.Property<int>("Saldo")
+                        .HasColumnType("integer")
+                        .HasColumnName("saldo");
+
+                    b.Property<DateOnly>("Validade")
+                        .HasColumnType("date")
+                        .HasColumnName("validade");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "ProdutoId", "Validade", "Id")
+                        .HasDatabaseName("lote_validade")
+                        .HasFilter("saldo > 0");
+
+                    b.ToTable("lote", null, t =>
+                        {
+                            t.HasCheckConstraint("lote_custo_check", "custo >= 0");
+
+                            t.HasCheckConstraint("lote_saldo_check", "saldo >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.MovimentoDeEstoque", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset>("CriadoEm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("criado_em")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<long>("LoteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("lote_id");
+
+                    b.Property<string>("Motivo")
+                        .HasColumnType("text")
+                        .HasColumnName("motivo");
+
+                    b.Property<int>("Quantidade")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantidade");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo");
+
+                    b.Property<long>("UsuarioId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "LoteId")
+                        .HasDatabaseName("estoque_mov_lote");
+
+                    b.HasIndex("LojaId", "UsuarioId");
+
+                    b.ToTable("estoque_mov", null, t =>
+                        {
+                            t.HasCheckConstraint("estoque_mov_quantidade_check", "quantidade <> 0");
+
+                            t.HasCheckConstraint("estoque_mov_tipo_check", "tipo IN ('entrada','venda','baixa','abertura','estorno')");
+                        });
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Produto", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ativo");
+
+                    b.Property<string>("Categoria")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("categoria");
+
+                    b.Property<long?>("GranelId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("granel_id");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<int>("Minimo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("minimo");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nome");
+
+                    b.Property<int?>("PesoG")
+                        .HasColumnType("integer")
+                        .HasColumnName("peso_g");
+
+                    b.Property<decimal>("Preco")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("preco");
+
+                    b.Property<string>("Unidade")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("unidade");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "GranelId");
+
+                    b.ToTable("produto", null, t =>
+                        {
+                            t.HasCheckConstraint("produto_minimo_check", "minimo >= 0");
+
+                            t.HasCheckConstraint("produto_peso_g_check", "peso_g > 0");
+
+                            t.HasCheckConstraint("produto_preco_check", "preco > 0");
+
+                            t.HasCheckConstraint("produto_unidade_check", "unidade IN ('un','kg')");
+                        });
+                });
+
             modelBuilder.Entity("LojaRacao.Web.Dados.RegistroAuditoria", b =>
                 {
                     b.Property<long>("Id")
@@ -376,6 +555,48 @@ namespace LojaRacao.Web.Dados.Migracoes
                     b.HasKey("UserId", "LoginProvider", "Name");
 
                     b.ToTable("AspNetUserTokens", (string)null);
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Lote", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "ProdutoId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.MovimentoDeEstoque", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Lote", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "LoteId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LojaRacao.Web.Dados.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "UsuarioId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Produto", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LojaRacao.Web.Dados.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "GranelId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LojaRacao.Web.Dados.RegistroAuditoria", b =>

@@ -1,4 +1,60 @@
 @page
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Estoque
 @model LojaRacao.Web.Pages.Estoque.IndexModel
 @{ ViewData["Title"] = "Estoque"; }
-<partial name="_EmConstrucao" model="2" />
+<div class="head">
+    <h1>Estoque</h1>
+    <div class="row">
+        <a class="btn p" href="/estoque/entrada">Registrar entrada</a>
+        @if (Model.PodeEditar) { <a class="btn" href="/estoque/produtos/novo">Novo produto</a> }
+    </div>
+</div>
+@if (Model.Produtos.Count == 0)
+{
+    <p class="mut">Nenhum produto cadastrado. @(Model.PodeEditar ? "Comece por Novo produto." : "Peça à Gerência para cadastrar.")</p>
+}
+else
+{
+    <div class="busca"><input type="search" data-busca placeholder="Buscar produto ou lote" aria-label="Buscar produto ou lote"></div>
+    <table class="stack">
+        <thead><tr><th>Produto</th><th>Disponível</th><th>Lotes, do que vence antes</th><th>Preço</th><th>Ações</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Produtos)
+        {
+            var p = item.Produto;
+            var podeAbrir = p.GranelId is not null && p.Ativo && item.Disponivel > 0;
+            var porQuilo = p.Unidade == Unidades.Quilo ? "/kg" : "";
+            <tr data-q="@p.Nome @p.Categoria @string.Join(' ', item.Lotes.Select(l => l.Codigo))">
+                <td data-l="Produto"><b>@p.Nome</b>@if (!p.Ativo) { <br><span class="sm mut">Desativado</span> }</td>
+                <td data-l="Disponível">
+                    <span class="@(item.AbaixoDoMinimo ? "bad" : "")">@Medida.Texto(item.Disponivel, p.Unidade)</span>
+                    <br><span class="sm mut">mínimo @Medida.Texto(p.Minimo, p.Unidade)</span>
+                </td>
+                <td data-l="Lotes">
+                    @foreach (var l in item.Lotes)
+                    {
+                        <div>@l.Codigo: @Medida.Texto(l.Saldo, p.Unidade), <span class="@(l.DiasParaVencer <= 30 ? "bad" : "mut")">@(l.Vencido ? "venceu em" : "até") @l.Validade.ToString("dd/MM/yyyy")</span>
+                            <a class="l" href="/estoque/baixa/@l.Id" aria-label="Dar baixa no lote @l.Codigo de @p.Nome">Dar baixa</a></div>
+                    }
+                    @if (item.Lotes.Count == 0) { <text>Sem lote</text> }
+                </td>
+                <td data-l="Preço" class="junto">@p.Preco.ToString("C")@porQuilo</td>
+                <td data-l="Ações" class="@(podeAbrir || Model.PodeEditar ? "" : "vazia")"><div class="row">
+                    @if (podeAbrir)
+                    {
+                        <a class="btn" href="/estoque/abrir/@p.Id" aria-label="Abrir saco de @p.Nome">Abrir saco</a>
+                    }
+                    @if (Model.PodeEditar) { <a class="btn" href="/estoque/produtos/@p.Id" aria-label="Editar @p.Nome">Editar</a> }
+                </div></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="mut" data-busca-vazia hidden>Nada encontrado.</p>
+}
+<p class="sm mut rodape">A venda sempre tira do lote que vence primeiro. Lote vencido sai da venda sozinho e espera a baixa. Abrir saco passa o peso do saco fechado para o granel e mantém o lote e a validade.</p>
+@if (Model.PodeEditar)
+{
+    <p class="sm"><a href="@(Model.Todos ? "/estoque" : "/estoque?todos=true")">@(Model.Todos ? "Esconder desativados sem saldo" : "Mostrar todos os desativados")</a></p>
+}

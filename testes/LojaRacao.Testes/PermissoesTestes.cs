@@ -25,10 +25,10 @@ public partial class PermissoesTestes(Site site) : IClassFixture<Site>
         var menu = Regex.Match(await navegador.Html("/entregas"), "<nav.*?</nav>", RegexOptions.Singleline).Value;
         Assert.Equal(Permitidas[cargo], EnderecoDoMenu().Matches(menu).Select(m => m.Groups[1].Value));
 
-        foreach (var endereco in Permitidas[Cargos.Gerencia].Append("/usuarios/novo").Append("/usuarios/1"))
+        foreach (var endereco in Permitidas[Cargos.Gerencia].Append("/usuarios/novo").Append("/usuarios/1").Append("/estoque/produtos/novo"))
         {
             var r = await navegador.Get(endereco);
-            var esperado = Permitidas[cargo].Contains(endereco) || (cargo == Cargos.Gerencia && endereco == "/usuarios/novo")
+            var esperado = Permitidas[cargo].Contains(endereco) || (cargo == Cargos.Gerencia && endereco.EndsWith("/novo"))
                 ? HttpStatusCode.OK
                 : cargo == Cargos.Gerencia ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden;
             Assert.True(esperado == r.StatusCode, $"{cargo} em {endereco}: esperado {esperado}, veio {r.StatusCode}");
@@ -41,6 +41,8 @@ public partial class PermissoesTestes(Site site) : IClassFixture<Site>
     [InlineData("/usuarios/1")]
     [InlineData("/usuarios/1?handler=Senha")]
     [InlineData("/usuarios/1?handler=DuasEtapas")]
+    [InlineData("/estoque/produtos/novo")]
+    [InlineData("/estoque/produtos/1")]
     public async Task Envio_de_formulario_tambem_confere_o_cargo(string destino)
     {
         var (navegador, _) = await site.Entrar(Cargos.Balcao);
@@ -63,7 +65,7 @@ public partial class PermissoesTestes(Site site) : IClassFixture<Site>
     {
         string[] publicas = ["Entrar.IndexModel", "Entrar.SegundaEtapaModel", "Erro.IndexModel"];
         string[] deQualquerCargo = ["Conta.SenhaModel", "Conta.DuasEtapasModel", "Sair.IndexModel"];
-        var paginas = typeof(Program).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(PageModel))).ToList();
+        var paginas = typeof(Program).Assembly.GetTypes().Where(t => !t.IsAbstract && t.IsSubclassOf(typeof(PageModel))).ToList();
         Assert.NotEmpty(paginas);
 
         foreach (var pagina in paginas)

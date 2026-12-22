@@ -1,0 +1,25 @@
+@page "/estoque/baixa/{id:long}"
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Estoque
+@model LojaRacao.Web.Pages.Estoque.BaixaModel
+@{
+    ViewData["Title"] = "Dar baixa no lote " + Model.Lote.Codigo;
+    var medida = Model.Produto.Unidade == Unidades.Quilo ? "quilos" : "unidades";
+}
+<div class="head"><h1>Dar baixa no lote @Model.Lote.Codigo</h1></div>
+<p><b>@Model.Produto.Nome</b>: @Medida.Texto(Model.Lote.Saldo, Model.Produto.Unidade), validade @Model.Lote.Validade.ToString("dd/MM/yyyy").</p>
+<p class="mut">
+    A baixa tira do estoque o que venceu, estragou ou sumiu, e o custo entra como perda.
+    @if (Model.PodeVerCusto)
+    {
+        <text>O lote inteiro custou @Medida.Valor(Model.Lote.Saldo, Model.Produto.Unidade, Model.Lote.Custo).ToString("C").</text>
+    }
+</p>
+<section class="estreito">
+    <form method="post">
+        <label>Quantidade em @medida<input asp-for="Quantidade" type="text" inputmode="decimal" autocomplete="off" value="@Model.QuantidadeNaTela"></label>
+        <label>Justificativa, com pelo menos 10 caracteres<textarea asp-for="Justificativa" rows="3"></textarea></label>
+        <partial name="_Erros" />
+        <div class="row"><button class="p">Dar baixa</button><a class="btn" href="/estoque">Cancelar</a></div>
+    </form>
+</section>

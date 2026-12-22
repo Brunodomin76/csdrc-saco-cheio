@@ -424,6 +424,8 @@ Duas pessoas podem vender o mesmo item no mesmo segundo. Cada operação abre um
 3. **Venda, entrega ou conta:** `FOR UPDATE` antes de estornar, concluir ou quitar, para a ação não ocorrer duas vezes.
 4. **Lotes:** `FOR UPDATE`, ordenados por produto, validade e `id`.
 
+Entrada, abertura de saco e edição de produto bloqueiam também o produto, antes dos lotes e por `id`, com `FOR NO KEY UPDATE`. Assim, duas entradas simultâneas não criam o mesmo lote com validades diferentes, e a venda não espera por elas.
+
 Só depois dos bloqueios o serviço lê saldos e valida as regras. Esses comandos usam `FromSql`, com `loja_id` no filtro.
 
 - Erros `40P01` (travamento mútuo) e `40001` (serialização): repita a operação inteira até 3 vezes.
@@ -544,7 +546,7 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 
 - [ ] Protótipo aprovado pela loja
 - [x] Etapa 1: base e acesso
-- [ ] Etapa 2: produtos e estoque
+- [x] Etapa 2: produtos e estoque
 - [ ] Etapa 3: vendas e caixa
 - [ ] Etapa 4: clientes, fiado e entregas
 - [ ] Etapa 5: início e financeiro

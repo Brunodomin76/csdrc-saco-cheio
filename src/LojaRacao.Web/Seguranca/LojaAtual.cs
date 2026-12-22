@@ -6,11 +6,12 @@ namespace LojaRacao.Web.Seguranca;
 public class LojaAtual(IHttpContextAccessor http)
 {
     private long? definida;
+    private long? pessoaDefinida;
 
     public long? Id => definida ?? Ler(Declaracoes.Loja);
-    public long? UsuarioId => Ler(ClaimTypes.NameIdentifier);
+    public long? UsuarioId => pessoaDefinida ?? Ler(ClaimTypes.NameIdentifier);
 
-    public void Definir(long lojaId) => definida = lojaId;
+    public void Definir(long lojaId, long? usuarioId = null) => (definida, pessoaDefinida) = (lojaId, usuarioId);
 
     private long? Ler(string tipo) =>
         long.TryParse(http.HttpContext?.User.FindFirstValue(tipo), out var valor) ? valor : null;

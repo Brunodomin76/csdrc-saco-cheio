@@ -63,6 +63,8 @@ public partial class LojaContexto(DbContextOptions<LojaContexto> opcoes, LojaAtu
             e.HasQueryFilter(a => a.LojaId == LojaId);
         });
 
+        ConfigurarEstoque(modelo);
+
         modelo.Entity<IdentityRole<long>>().HasData(
             Cargo(1, Cargos.Gerencia, "5b0c4b1e-9d3f-4b56-8a55-0a7c1f6f3a01"),
             Cargo(2, Cargos.Balcao, "5b0c4b1e-9d3f-4b56-8a55-0a7c1f6f3a02"),
