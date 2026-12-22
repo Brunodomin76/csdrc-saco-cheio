@@ -251,6 +251,10 @@ Atenção: o protótipo soma a compra inteira a cada pet quando dois pets do mes
 
 Pendências do Início: lote vencido, lote que vence em até 15 dias, saldo abaixo do mínimo, entrega em aberto, pet com até 3 dias de ração, conta que vence em até 3 dias e fiado atrasado. As duas últimas só para a Gerência.
 
+A venda conta no dia em que foi feita, também no fiado e no pagamento na entrega, e deixa de contar quando é estornada. O período do Início e do Financeiro são 14 dias, contando hoje.
+
+Pagar uma conta não mexe no caixa. Quem paga com dinheiro da gaveta registra também a retirada.
+
 Margem bruta = vendas menos custo dos itens vendidos. Não desconta aluguel, salários, impostos nem perdas; a tela precisa dizer isso.
 
 ## 6. Permissões
@@ -550,5 +554,5 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 - [x] Etapa 2: produtos e estoque
 - [x] Etapa 3: vendas e caixa
 - [x] Etapa 4: clientes, fiado e entregas
-- [ ] Etapa 5: início e financeiro
+- [x] Etapa 5: início e financeiro
 - [ ] Etapa 6: produção

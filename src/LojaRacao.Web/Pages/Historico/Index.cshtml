@@ -1,4 +1,36 @@
 @page
 @model LojaRacao.Web.Pages.Historico.IndexModel
 @{ ViewData["Title"] = "Histórico"; }
-<partial name="_EmConstrucao" model="5" />
+<div class="head"><h1>Histórico</h1></div>
+<form method="get" class="filtros">
+    <label>Pessoa
+        <select asp-for="Pessoa">
+            <option value="">Todas</option>
+            @foreach (var (id, nome) in Model.Pessoas) { <option value="@id">@nome</option> }
+        </select></label>
+    @* Sem asp-for: num formulário GET, ele poria um campo interno no endereço para cada data. *@
+    <label>De<input name="de" type="date" value="@Model.De?.ToString("yyyy-MM-dd")"></label>
+    <label>Até<input name="ate" type="date" value="@Model.Ate?.ToString("yyyy-MM-dd")"></label>
+    <div class="row"><button>Filtrar</button>@if (Model.Filtrado) { <a class="btn" href="/historico">Limpar</a> }</div>
+</form>
+<partial name="_Erros" />
+@if (Model.ModelState.IsValid)
+{
+    <ul class="list">
+        @foreach (var r in Model.Registros)
+        {
+            <li>
+                <div><b>@r.Acao</b>
+                    @if (r.Detalhe is not null) { <p>@r.Detalhe</p> }
+                    @if (r.Justificativa is not null) { <p>Justificativa: @r.Justificativa</p> }
+                    <p class="sm mut">@TimeZoneInfo.ConvertTime(r.Quando, Model.Fuso).ToString("dd/MM/yyyy HH:mm"), por @r.Pessoa</p></div>
+                @if (r.Atalho is { } atalho) { <a class="btn" href="@atalho.Endereco">@atalho.Texto</a> }
+            </li>
+        }
+        @if (Model.Registros.Count == 0) { <li>@(Model.Filtrado ? "Nada encontrado com este filtro." : "Nada registrado.")</li> }
+    </ul>
+    <div class="row rodape">
+        @if (Model.Antes is not null) { <a class="btn" asp-page="Index" asp-route-pessoa="@Model.Pessoa" asp-route-de="@Model.De?.ToString("yyyy-MM-dd")" asp-route-ate="@Model.Ate?.ToString("yyyy-MM-dd")">Voltar aos mais novos</a> }
+        @if (Model.Proximo is not null) { <a class="btn" asp-page="Index" asp-route-pessoa="@Model.Pessoa" asp-route-de="@Model.De?.ToString("yyyy-MM-dd")" asp-route-ate="@Model.Ate?.ToString("yyyy-MM-dd")" asp-route-antes="@Model.Proximo">Ver mais antigos</a> }
+    </div>
+}

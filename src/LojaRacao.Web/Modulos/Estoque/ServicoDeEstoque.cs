@@ -1,5 +1,6 @@
 using LojaRacao.Web.Dados;
 using LojaRacao.Web.Modulos.Configuracoes;
+using LojaRacao.Web.Modulos.Financeiro;
 using LojaRacao.Web.Seguranca;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +22,9 @@ public record ProdutoNaLista(Produto Produto, IReadOnlyList<LoteNaLista> Lotes)
 /// <summary>O que vai acontecer ao abrir um saco.</summary>
 public record Abertura(Produto Saco, Produto Granel, Lote Lote);
 
+/// <summary>O que a compra deixou para pagar. O valor é a quantidade vezes o custo da entrada.</summary>
+public record CompraAPagar(string Fornecedor, DateOnly Vencimento);
+
 /// <summary>Quanto saiu de cada lote.</summary>
 public record Consumo(Lote Lote, int Quantidade);
 
@@ -29,7 +33,7 @@ public record Consumo(Lote Lote, int Quantidade);
 /// Ordem dos bloqueios: produto, depois lotes por produto, validade e id. O produto usa NO KEY UPDATE para não
 /// travar quem só grava referências a ele, como a venda.
 /// </summary>
-public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor, TimeProvider relogio, ServicoDaLoja loja)
+public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor, TimeProvider relogio, ServicoDaLoja loja, ServicoDeContas contas)
 {
     public const int MinimoDaJustificativa = 10;
 
@@ -45,7 +49,9 @@ public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor,
     }
 
     /// <summary>Quantidade em unidades ou quilos, como digitada. Nulo quando o produto não existe nesta loja.</summary>
-    public Task<Resultado?> RegistrarEntradaAsync(long produtoId, decimal quantidade, decimal custo, string codigo, DateOnly validade) =>
+    /// <param name="pagar">Preenchido, lança também a conta a pagar, na mesma transação.</param>
+    public Task<Resultado?> RegistrarEntradaAsync(
+        long produtoId, decimal quantidade, decimal custo, string codigo, DateOnly validade, CompraAPagar? pagar = null) =>
         db.EmTransacaoAsync(async () =>
         {
             var produto = (await BloquearProdutosAsync(produtoId)).SingleOrDefault();
@@ -65,6 +71,9 @@ public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor,
             var lote = await EntrarNoLoteAsync(lotes, produtoId, codigo, validade, custo, recebido, TiposDeMovimento.Entrada);
             auditor.Registrar("Registrou entrada", "lote", lote.Id,
                 depois: new { Produto = produto.Nome, Lote = codigo, Validade = validade, Quantidade = recebido, produto.Unidade, Custo = custo });
+            if (pagar is not null && await contas.LancarNaTransacaoAsync(new(pagar.Fornecedor, $"{produto.Nome}, lote {codigo}",
+                    Medida.Valor(recebido, produto.Unidade, custo), pagar.Vencimento)) is { } erro)
+                return Resultado.Falha(erro);
             return Resultado.Sucesso;
         });
 

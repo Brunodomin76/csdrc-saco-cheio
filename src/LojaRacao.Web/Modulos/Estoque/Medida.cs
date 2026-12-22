@@ -15,10 +15,11 @@ public static class Medida
         return valor == decimal.Truncate(valor) ? (int)valor : null;
     }
 
-    public static decimal Mostrar(int guardado, string unidade) =>
+    public static decimal Mostrar(long guardado, string unidade) =>
         unidade == Unidades.Quilo ? guardado / 1000m : guardado;
 
-    public static string Texto(int guardado, string unidade) =>
+    /// <param name="guardado">Aceita também somas de um período, que podem passar do inteiro.</param>
+    public static string Texto(long guardado, string unidade) =>
         $"{Mostrar(guardado, unidade):#,##0.###} {(unidade == Unidades.Quilo ? "kg" : "un.")}";
 
     /// <summary>Preço ou custo de uma quantidade, arredondado ao centavo.</summary>

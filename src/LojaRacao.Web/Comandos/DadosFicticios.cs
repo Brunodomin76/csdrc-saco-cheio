@@ -1,5 +1,6 @@
 using LojaRacao.Web.Dados;
 using LojaRacao.Web.Modulos.Configuracoes;
+using LojaRacao.Web.Modulos.Estoque;
 using LojaRacao.Web.Seguranca;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,6 +44,19 @@ public static class DadosFicticios
         if (!await db.Clientes.AnyAsync())
         {
             await ClientesAsync(db, await servicos.GetRequiredService<ServicoDaLoja>().HojeAsync());
+            fezAlgo = true;
+        }
+        if (!await db.Contas.AnyAsync(c => c.Tipo == TiposDeConta.Pagar))
+        {
+            await ContasAPagarAsync(db, await servicos.GetRequiredService<ServicoDaLoja>().HojeAsync());
+            fezAlgo = true;
+        }
+        // Só numa loja que nunca abriu o caixa, para não misturar com o que alguém já testou.
+        if (!await db.Caixas.AnyAsync())
+        {
+            await using var transacao = await db.Database.BeginTransactionAsync();
+            await VendasPassadasAsync(db, gerente.Id, servicos.GetRequiredService<ServicoDaLoja>());
+            await transacao.CommitAsync();
             fezAlgo = true;
         }
         return fezAlgo ? Resultado.Sucesso : Resultado.Falha("Os dados fictícios já foram carregados neste banco.");
@@ -142,5 +156,109 @@ public static class DadosFicticios
                 Descricao = "Saldo anterior", Valor = valor, Vencimento = hoje.AddDays(dias),
             });
         await db.SaveChangesAsync();
+    }
+
+    private static async Task ContasAPagarAsync(LojaContexto db, DateOnly hoje)
+    {
+        foreach (var (fornecedor, descricao, valor, dias) in new[]
+        {
+            ("Distribuidora Campo Forte", "Boleto lote A131", 1_880m, 2), ("Energia elétrica", "Conta mensal", 342.70m, 0),
+            ("Miau Bom Alimentos", "Boleto lote G077", 726m, 12), ("Aluguel da loja", "Mensal", 2_100m, 9),
+        })
+            db.Contas.Add(new ContaFinanceira
+            {
+                Tipo = TiposDeConta.Pagar, Fornecedor = fornecedor, Descricao = descricao, Valor = valor, Vencimento = hoje.AddDays(dias),
+            });
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Treze dias de vendas, até ontem. O que saiu vem de lotes já esgotados, então o estoque de hoje não muda.</summary>
+    private static async Task VendasPassadasAsync(LojaContexto db, long usuarioId, ServicoDaLoja loja)
+    {
+        // Cada letra é uma venda; cada palavra, um dia.
+        var modelos = new Dictionary<char, (decimal Desconto, (string Produto, int Quantidade)[] Itens)>
+        {
+            ['A'] = (0, [("Campo Forte cães adultos 15 kg", 2)]),
+            ['B'] = (0, [("Miau Bom gatos castrados 10 kg", 1), ("Sachê gato adulto 85 g", 10)]),
+            ['C'] = (0, [("Filhote Feliz cães 10 kg", 1), ("Campo Forte cães, a granel", 3_000)]),
+            ['D'] = (9.60m, [("Postura galinhas 20 kg", 4)]),
+            ['E'] = (0, [("Areia higiênica 4 kg", 2), ("Shampoo neutro 500 ml", 1)]),
+            ['F'] = (0, [("Miau Bom gatos, a granel", 2_500)]),
+        };
+        string[] dias = ["ABDCEF", "ABCE", "AADBEF", "AADBCEF", "AADDBBCCEF", "BCDF", "ABDCE", "ABCEF", "AADBEF", "AADBCE", "AADDBBCEFF", "BCEF", "ABDCEF"];
+
+        var hoje = await loja.HojeAsync();
+        var (inicio, _) = await loja.PeriodoAsync(hoje.AddDays(-dias.Length), hoje);
+        var produtos = await db.Produtos.AsNoTracking().ToDictionaryAsync(p => p.Nome);
+        var custos = (await db.Lotes.AsNoTracking().ToListAsync()).GroupBy(l => l.ProdutoId).ToDictionary(g => g.Key, g => g.First().Custo);
+        // Alguém pode ter mudado os produtos de exemplo. Sem todos eles, as vendas passadas não fazem sentido.
+        if (modelos.Values.SelectMany(m => m.Itens).Any(i => !produtos.TryGetValue(i.Produto, out var p) || !custos.ContainsKey(p.Id))) return;
+
+        var perdido = produtos["Sachê gato adulto 85 g"];
+        const int quantidadePerdida = 6;
+        var lotes = new Dictionary<long, Lote>();
+        foreach (var grupo in dias.SelectMany(d => d).SelectMany(v => modelos[v].Itens).GroupBy(i => produtos[i.Produto].Id))
+        {
+            var lote = new Lote
+            {
+                ProdutoId = grupo.Key, Codigo = "ANTERIOR", Validade = hoje.AddDays(60), Custo = custos[grupo.Key], CriadoEm = inicio,
+            };
+            db.Lotes.Add(lotes[grupo.Key] = lote);
+            await db.SaveChangesAsync();
+            Mover(lote, TiposDeMovimento.Entrada, grupo.Sum(i => i.Quantidade) + (grupo.Key == perdido.Id ? quantidadePerdida : 0), inicio);
+        }
+        Mover(lotes[perdido.Id], TiposDeMovimento.Baixa, -quantidadePerdida, inicio.AddDays(8).AddHours(9), motivo: "Embalagens rasgadas no transporte");
+
+        string[] meios = [Meios.Dinheiro, Meios.Pix, Meios.Cartao];
+        for (var dia = 0; dia < dias.Length; dia++)
+        {
+            var (abertura, _) = await loja.PeriodoAsync(hoje.AddDays(dia - dias.Length), hoje);
+            var caixa = new CaixaDaLoja { AbertoEm = abertura.AddHours(8), AbertoPor = usuarioId, Inicial = 200m, FechadoEm = abertura.AddHours(18), FechadoPor = usuarioId };
+            db.Caixas.Add(caixa);
+            await db.SaveChangesAsync();
+            var dinheiro = 0m;
+            for (var n = 0; n < dias[dia].Length; n++)
+            {
+                var (desconto, itens) = modelos[dias[dia][n]];
+                var quando = abertura.AddHours(9).AddMinutes(45 * n);
+                var venda = new Venda
+                {
+                    LojaId = caixa.LojaId, Chave = Guid.NewGuid(), CriadaEm = quando, UsuarioId = usuarioId, CaixaId = caixa.Id,
+                    Desconto = desconto, Pagamento = meios[n % meios.Length],
+                };
+                foreach (var (nome, quantidade) in itens)
+                {
+                    var p = produtos[nome];
+                    var item = new VendaItem
+                    {
+                        LojaId = caixa.LojaId, ProdutoId = p.Id, Quantidade = quantidade, Preco = p.Preco,
+                        Total = Medida.Valor(quantidade, p.Unidade, p.Preco), CustoTotal = Medida.Valor(quantidade, p.Unidade, custos[p.Id]),
+                    };
+                    venda.Itens.Add(item);
+                    Mover(lotes[p.Id], TiposDeMovimento.Venda, -quantidade, quando, item);
+                }
+                venda.Total = venda.Itens.Sum(i => i.Total) - desconto;
+                db.Vendas.Add(venda);
+                await db.SaveChangesAsync();
+                db.MovimentosDeCaixa.Add(new MovimentoDeCaixa
+                {
+                    CaixaId = caixa.Id, Meio = venda.Pagamento, Valor = venda.Total, Descricao = $"Venda {venda.Id}", VendaId = venda.Id,
+                    UsuarioId = usuarioId, CriadoEm = quando,
+                });
+                if (venda.Pagamento == Meios.Dinheiro) dinheiro += venda.Total;
+            }
+            caixa.Esperado = caixa.Contado = caixa.Inicial + dinheiro;
+            await db.SaveChangesAsync();
+        }
+
+        void Mover(Lote lote, string tipo, int quantidade, DateTimeOffset quando, VendaItem? item = null, string? motivo = null)
+        {
+            lote.Saldo += quantidade;
+            db.MovimentosDeEstoque.Add(new MovimentoDeEstoque
+            {
+                LojaId = lote.LojaId, LoteId = lote.Id, Tipo = tipo, Quantidade = quantidade, VendaItem = item, Motivo = motivo,
+                UsuarioId = usuarioId, CriadoEm = quando,
+            });
+        }
     }
 }

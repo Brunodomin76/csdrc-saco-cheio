@@ -24,6 +24,18 @@ public class ServicoDaLoja(LojaContexto db, LojaAtual atual, Auditor auditor, Se
     public async Task<TimeZoneInfo> FusoAsync() =>
         TimeZoneInfo.FindSystemTimeZoneById(await db.Lojas.Select(l => l.Fuso).SingleAsync());
 
+    /// <summary>Do começo do primeiro dia até antes do começo do dia seguinte ao último, no fuso da loja.</summary>
+    public async Task<(DateTimeOffset Desde, DateTimeOffset Ate)> PeriodoAsync(DateOnly primeiro, DateOnly ultimo)
+    {
+        var fuso = await FusoAsync();
+        DateTimeOffset MeiaNoite(DateOnly dia)
+        {
+            var local = dia.ToDateTime(TimeOnly.MinValue);
+            return new DateTimeOffset(local, fuso.GetUtcOffset(local)).ToUniversalTime();
+        }
+        return (MeiaNoite(primeiro), MeiaNoite(ultimo.AddDays(1)));
+    }
+
     /// <summary>Cria a loja e a primeira pessoa da Gerência. Usado só pelos comandos de terminal.</summary>
     public async Task<Resultado> CriarAsync(string nome, string nomePessoa, string usuario, string senha)
     {

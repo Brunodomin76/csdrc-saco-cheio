@@ -22,6 +22,9 @@ public record VendaConcluida(long Id, decimal Total, bool Repetida);
 
 public record ItemVendido(string Produto, string Unidade, int Quantidade, decimal Preco, decimal Total);
 
+/// <summary>Uma linha da lista de vendas, sem custo.</summary>
+public record VendaNaLista(long Id, DateTimeOffset CriadaEm, string Pagamento, decimal Total, bool Estornada);
+
 /// <param name="Recebido">O que está no caixa por esta venda, por meio. Vazio depois do estorno.</param>
 public record VendaDetalhada(Venda Venda, string Pessoa, IReadOnlyList<ItemVendido> Itens,
     string? Cliente, Entrega? Entrega, ContaFinanceira? Conta, IReadOnlyDictionary<string, decimal> Recebido);
@@ -163,6 +166,10 @@ public class ServicoDeVendas(
 
     private Task<VendaConcluida?> JaConcluidaAsync(Guid chave) =>
         db.Vendas.Where(v => v.Chave == chave).Select(v => new VendaConcluida(v.Id, v.Total, true)).SingleOrDefaultAsync();
+
+    public Task<List<VendaNaLista>> UltimasAsync(int quantas) =>
+        db.Vendas.OrderByDescending(v => v.CriadaEm).ThenByDescending(v => v.Id).Take(quantas)
+            .Select(v => new VendaNaLista(v.Id, v.CriadaEm, v.Pagamento, v.Total, v.EstornadaEm != null)).ToListAsync();
 
     /// <summary>Nulo quando não existe ou é de outra loja. Não leva o custo.</summary>
     public async Task<VendaDetalhada?> ObterAsync(long id)

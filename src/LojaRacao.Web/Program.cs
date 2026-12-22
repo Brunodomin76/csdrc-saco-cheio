@@ -10,6 +10,8 @@ using LojaRacao.Web.Modulos.Configuracoes;
 using LojaRacao.Web.Modulos.Entregas;
 using LojaRacao.Web.Modulos.Estoque;
 using LojaRacao.Web.Modulos.Financeiro;
+using LojaRacao.Web.Modulos.Historico;
+using LojaRacao.Web.Modulos.Inicio;
 using LojaRacao.Web.Modulos.Vendas;
 using LojaRacao.Web.Seguranca;
 using Microsoft.AspNetCore.CookiePolicy;
@@ -38,6 +40,9 @@ servicos.AddScoped<ServicoDeClientes>();
 servicos.AddScoped<ServicoDeContas>();
 servicos.AddScoped<ServicoDeVendas>();
 servicos.AddScoped<ServicoDeEntregas>();
+servicos.AddScoped<ServicoDeResultado>();
+servicos.AddScoped<ServicoDoInicio>();
+servicos.AddScoped<ServicoDoHistorico>();
 
 servicos.AddDbContext<LojaContexto>((provedor, opcoes) => opcoes.UseNpgsql(
     provedor.GetRequiredService<IConfiguration>().GetConnectionString("Loja")

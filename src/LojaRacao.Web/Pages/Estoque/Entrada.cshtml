@@ -18,6 +18,11 @@
         <label>Lote<input asp-for="Lote" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <label>Validade<input asp-for="Validade" type="date" min="@Model.PrimeiraValidade"></label>
     </div>
+    <label class="chk"><input asp-for="Pagar"> Criar conta a pagar com o valor desta compra</label>
+    <div class="f2">
+        <label>Fornecedor<input asp-for="Fornecedor" autocomplete="off"></label>
+        <label>Vencimento da conta<input asp-for="Vencimento" type="date"></label>
+    </div>
     <partial name="_Erros" />
     <div class="row"><button class="p">Registrar</button><a class="btn" href="/estoque">Cancelar</a></div>
 </form>

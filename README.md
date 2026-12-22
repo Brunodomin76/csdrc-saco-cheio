@@ -2,7 +2,7 @@
 
 Sistema web de gestão para loja de ração: estoque por lote e validade, vendas a granel, clientes e pets, entregas, caixa e financeiro.
 
-**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco), a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa) e a etapa 4 (clientes, pets, avisos de recompra, fiado e entregas). As demais telas aparecem no menu, mas só avisam em que etapa chegam.
+**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco), a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa), a etapa 4 (clientes, pets, avisos de recompra, fiado e entregas) e a etapa 5 (início, financeiro e histórico). Falta a etapa 6, que prepara a publicação na internet.
 
 ## O que há aqui
 
@@ -49,7 +49,7 @@ Instale o SDK do .NET 10 e o Docker Desktop, deixe o Docker aberto e abra o `rod
    dotnet run --project src/LojaRacao.Web -- criar-loja
    ```
 
-   Ou carregue uma loja fictícia, com uma pessoa de cada cargo, produtos em estoque e clientes com pets. Só funciona no ambiente Development, e rodar de novo acrescenta o que faltar:
+   Ou carregue uma loja fictícia, com uma pessoa de cada cargo, produtos em estoque, clientes com pets, contas a pagar e 13 dias de vendas. Só funciona no ambiente Development, e rodar de novo acrescenta o que faltar:
 
    ```bash
    dotnet run --project src/LojaRacao.Web -- dados-ficticios
