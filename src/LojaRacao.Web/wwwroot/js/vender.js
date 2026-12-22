@@ -28,11 +28,13 @@
     };
 
     // A chave acompanha o carrinho até a venda dar certo. Se a rede cair no meio, enviar de novo não vende duas vezes.
-    const novo = () => ({ chave: crypto.randomUUID(), itens: [], desconto: '', pagamento: '' });
+    const novo = () => ({ chave: crypto.randomUUID(), itens: [], desconto: '', pagamento: '', clienteId: null, entregar: false });
     let carrinho = novo();
+    const opcaoDoCliente = () => carrinho.clienteId && [...$('cliente').options].find(o => Number(o.value) === carrinho.clienteId);
     try {
         const salvo = JSON.parse(sessionStorage.getItem(guarda));
-        if (salvo?.chave) carrinho = { ...salvo, itens: salvo.itens.filter(i => produtos.has(i.produtoId)) };
+        if (salvo?.chave) carrinho = { ...novo(), ...salvo, itens: salvo.itens.filter(i => produtos.has(i.produtoId)) };
+        if (!opcaoDoCliente()) carrinho.clienteId = null;
     } catch { /* guardado ilegível: começa vazio */ }
 
     const noCarrinho = id => carrinho.itens.filter(i => i.produtoId === id).reduce((soma, i) => soma + i.quantidade, 0);
@@ -70,7 +72,21 @@
         const vazio = carrinho.itens.length === 0;
         $('itens').hidden = vazio;
         $('carrinho-vazio').hidden = !vazio;
-        for (const b of document.querySelectorAll('[data-pagamento]')) b.setAttribute('aria-pressed', b.dataset.pagamento === carrinho.pagamento);
+        const cliente = opcaoDoCliente();
+        $('cliente').value = carrinho.clienteId ?? '';
+        $('cliente-fiado').hidden = !cliente;
+        $('cliente-endereco').hidden = !(cliente && carrinho.entregar);
+        if (cliente) {
+            const { deve, limite, endereco } = cliente.dataset;
+            $('cliente-fiado').textContent = Number(limite) || Number(deve) ? `Fiado: deve ${reais(deve)} de um limite de ${reais(limite)}.` : 'Sem limite de fiado.';
+            $('cliente-endereco').textContent = endereco || 'Este cliente está sem endereço no cadastro.';
+        }
+        $('entregar').checked = carrinho.entregar;
+        if (!carrinho.entregar && carrinho.pagamento === 'entrega') carrinho.pagamento = '';
+        for (const b of document.querySelectorAll('[data-pagamento]')) {
+            b.setAttribute('aria-pressed', b.dataset.pagamento === carrinho.pagamento);
+            if (b.dataset.pagamento === 'entrega') b.hidden = !carrinho.entregar;
+        }
         $('total').textContent = reais(total());
         $('ir-ao-carrinho').textContent = `Ver carrinho: ${carrinho.itens.length} ${carrinho.itens.length === 1 ? 'item' : 'itens'}, ${reais(total())}`;
         $('ir-ao-carrinho').hidden = vazio || carrinhoAVista;
@@ -159,13 +175,17 @@
 
     for (const b of document.querySelectorAll('[data-pagamento]'))
         b.addEventListener('click', () => { carrinho.pagamento = b.dataset.pagamento; errar(''); desenhar(); });
+    $('cliente').addEventListener('change', () => { carrinho.clienteId = Number($('cliente').value) || null; errar(''); desenhar(); });
+    $('entregar').addEventListener('change', () => { carrinho.entregar = $('entregar').checked; errar(''); desenhar(); });
     $('desconto').value = carrinho.desconto;
     $('desconto').addEventListener('input', () => { carrinho.desconto = $('desconto').value; desenhar(); });
 
     $('carrinho').addEventListener('submit', async e => {
         e.preventDefault();
         if (enviando || carrinho.itens.length === 0) return;
+        if (carrinho.entregar && !carrinho.clienteId) return errar('Escolha o cliente para fazer a entrega.');
         if (!carrinho.pagamento) return errar('Escolha a forma de pagamento.');
+        if (carrinho.pagamento === 'fiado' && !carrinho.clienteId) return errar('Escolha o cliente para vender fiado.');
         errar('');
         enviando = true;
         desenhar();
@@ -208,5 +228,25 @@
 
     // Ao voltar pelo navegador depois de uma venda, a página guardada em memória ainda mostraria o carrinho antigo.
     addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+    // Quem vem de Clientes já chega com o cliente e, se pediu, com a última compra dele no carrinho.
+    const { cliente: clientePedido, repetir } = $('venda').dataset;
+    if (clientePedido) {
+        // Sem isto, atualizar a página encheria o carrinho de novo.
+        history.replaceState(null, '', '/vender');
+        if (carrinho.itens.length > 0) errar('Já havia uma venda começada. Conclua ou tire os itens dela antes de atender outro cliente.');
+        else {
+            carrinho = { ...novo(), clienteId: Number(clientePedido) };
+            $('desconto').value = '';
+            const faltou = [];
+            for (const { produtoId, quantidade } of JSON.parse(repetir || '[]')) {
+                const p = produtos.get(produtoId);
+                const da = p ? Math.min(quantidade, p.saldo - noCarrinho(produtoId)) : 0;
+                if (da > 0) adicionar(p, da, null);
+                if (da < quantidade) faltou.push(p ? `${p.nome} (há ${medida(p, p.saldo)})` : 'um produto que saiu de venda');
+            }
+            if (faltou.length > 0) errar(`Não deu para repetir tudo: ${faltou.join('; ')}.`);
+        }
+    }
     desenhar();
 })();

@@ -38,7 +38,8 @@ public partial class LojaContexto
             {
                 t.HasCheckConstraint("venda_desconto_check", "desconto >= 0");
                 t.HasCheckConstraint("venda_total_check", "total >= 0");
-                t.HasCheckConstraint("venda_pagamento_check", "pagamento IN ('dinheiro','pix','cartao')");
+                t.HasCheckConstraint("venda_pagamento_check", "pagamento IN ('dinheiro','pix','cartao','fiado','entrega')");
+                t.HasCheckConstraint("venda_cliente_check", "pagamento NOT IN ('fiado','entrega') OR cliente_id IS NOT NULL");
             });
             e.Property(v => v.Id).UseIdentityAlwaysColumn();
             e.Property(v => v.CriadaEm).HasDefaultValueSql("now()");
@@ -50,6 +51,8 @@ public partial class LojaContexto
             e.HasOne<Usuario>().WithMany().HasForeignKey(v => new { v.LojaId, v.UsuarioId })
                 .HasPrincipalKey(u => new { u.LojaId, u.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<CaixaDaLoja>().WithMany().HasForeignKey(v => new { v.LojaId, v.CaixaId })
+                .HasPrincipalKey(c => new { c.LojaId, c.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<Cliente>().WithMany().HasForeignKey(v => new { v.LojaId, v.ClienteId })
                 .HasPrincipalKey(c => new { c.LojaId, c.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasQueryFilter(v => v.LojaId == LojaId);
         });
@@ -86,6 +89,8 @@ public partial class LojaContexto
                 .HasPrincipalKey(v => new { v.LojaId, v.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasOne<Usuario>().WithMany().HasForeignKey(m => new { m.LojaId, m.UsuarioId })
                 .HasPrincipalKey(u => new { u.LojaId, u.Id }).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ContaFinanceira>().WithMany().HasForeignKey(m => new { m.LojaId, m.ContaId })
+                .HasPrincipalKey(c => new { c.LojaId, c.Id }).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(m => new { m.LojaId, m.CaixaId }).HasDatabaseName("caixa_mov_caixa");
             e.HasQueryFilter(m => m.LojaId == LojaId);
         });

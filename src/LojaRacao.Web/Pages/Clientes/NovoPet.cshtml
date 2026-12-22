@@ -1,0 +1,5 @@
+@page "/clientes/{id:long}/pets/novo"
+@model LojaRacao.Web.Pages.Clientes.NovoPetModel
+@{ ViewData["Title"] = "Novo pet"; }
+<div class="head"><h1>Novo pet de @Model.Cliente</h1></div>
+<partial name="_FormularioDePet" model="Model" />

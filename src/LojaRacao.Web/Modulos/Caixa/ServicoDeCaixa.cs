@@ -81,9 +81,9 @@ public class ServicoDeCaixa(LojaContexto db, LojaAtual atual, Auditor auditor, T
         return Resultado.Sucesso;
     });
 
-    // Para a venda e o estorno, dentro da transação deles.
+    // Para vendas, estornos e recebimentos, dentro da transação deles.
 
-    /// <summary>Várias vendas passam juntas, mas nenhuma durante uma retirada, um estorno ou o fechamento.</summary>
+    /// <summary>Também para recebimentos. Vários passam juntos, mas nenhum durante uma retirada, um estorno ou o fechamento.</summary>
     public Task<CaixaDaLoja?> BloquearAbertoParaVendaAsync() =>
         db.Caixas.FromSql($"SELECT * FROM caixa WHERE loja_id = {atual.Id} AND fechado_em IS NULL FOR SHARE").SingleOrDefaultAsync();
 
@@ -94,10 +94,10 @@ public class ServicoDeCaixa(LojaContexto db, LojaAtual atual, Auditor auditor, T
     public async Task<decimal> EsperadoAsync(CaixaDaLoja caixa) =>
         caixa.Inicial + await db.MovimentosDeCaixa.Where(m => m.CaixaId == caixa.Id && m.Meio == Meios.Dinheiro).SumAsync(m => m.Valor);
 
-    public void Movimentar(long caixaId, string meio, decimal valor, string descricao, long? vendaId = null) =>
+    public void Movimentar(long caixaId, string meio, decimal valor, string descricao, long? vendaId = null, long? contaId = null) =>
         db.MovimentosDeCaixa.Add(new MovimentoDeCaixa
         {
-            CaixaId = caixaId, Meio = meio, Valor = valor, Descricao = descricao, VendaId = vendaId,
+            CaixaId = caixaId, Meio = meio, Valor = valor, Descricao = descricao, VendaId = vendaId, ContaId = contaId,
             UsuarioId = atual.Pessoa, CriadoEm = relogio.GetUtcNow(),
         });
 

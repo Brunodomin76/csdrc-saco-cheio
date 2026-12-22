@@ -10,9 +10,27 @@ busca?.addEventListener('input', () => {
     document.querySelector('[data-busca-vazia]').hidden = itens.some(item => !item.hidden);
 });
 
+// O que não dá para desfazer pede confirmação.
+document.addEventListener('submit', e => {
+    const pergunta = e.submitter?.dataset.confirma;
+    if (pergunta && !confirm(pergunta)) e.preventDefault();
+});
+
 // Um toque duplo não registra duas vezes. Ao voltar pelo navegador, os botões funcionam de novo.
 const travar = sim => document.querySelectorAll('form button').forEach(b => { b.disabled = sim; });
 document.addEventListener('submit', e => setTimeout(() => { if (!e.defaultPrevented) travar(true); }));
 addEventListener('pageshow', () => travar(false));
 
 document.querySelector('[data-imprimir]')?.addEventListener('click', () => print());
+
+document.querySelector('[data-copiar]')?.addEventListener('click', async e => {
+    const campo = document.getElementById(e.target.dataset.copiar);
+    const situacao = document.getElementById(campo.id + '-copiada');
+    try {
+        await navigator.clipboard.writeText(campo.value);
+        situacao.textContent = 'Mensagem copiada.';
+    } catch {
+        campo.select();
+        situacao.textContent = 'Não deu para copiar sozinho. O texto está selecionado: copie por ele.';
+    }
+});

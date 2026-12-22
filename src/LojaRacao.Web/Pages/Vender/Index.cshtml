@@ -11,7 +11,7 @@
 {
     <p class="aviso"><b>O caixa está fechado.</b> Para vender, <a href="/caixa">abra o caixa</a>.</p>
 }
-<div class="two" id="venda" data-pessoa="@Model.PessoaId">
+<div class="two" id="venda" data-pessoa="@Model.PessoaId" data-cliente="@Model.ClienteEscolhido" data-repetir="@Model.Repetir">
     <div>
         <div class="busca"><input type="search" id="busca-venda" placeholder="Buscar produto" aria-label="Buscar produto"></div>
         <div class="row seg" id="categorias">
@@ -38,9 +38,22 @@
         <h2>Carrinho</h2>
         <p class="mut" id="carrinho-vazio">Toque num produto para começar. Ração a granel pode ser vendida por peso ou por valor.</p>
         <ul class="list" id="itens" hidden></ul>
+        <label>Cliente
+            <select id="cliente" autocomplete="off">
+                <option value="">Não identificado</option>
+                @foreach (var c in Model.Clientes)
+                {
+                    <option value="@c.Cliente.Id" data-limite="@((long)(c.Cliente.Limite * 100))" data-deve="@((long)(c.Deve * 100))" data-endereco="@c.Cliente.Endereco">@c.Cliente.Nome</option>
+                }
+            </select></label>
+        <p class="sm mut" id="cliente-fiado" hidden></p>
+        <div>
+            <label class="chk"><input type="checkbox" id="entregar" autocomplete="off"> Entregar em casa</label>
+            <p class="sm mut" id="cliente-endereco" hidden></p>
+        </div>
         <label>Desconto em R$<input id="desconto" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
         <div class="pay" role="group" aria-label="Pagamento">
-            @foreach (var (meio, rotulo) in Meios.Rotulos)
+            @foreach (var (meio, rotulo) in Pagamentos.Rotulos)
             {
                 <button type="button" data-pagamento="@meio" aria-pressed="false">@rotulo</button>
             }

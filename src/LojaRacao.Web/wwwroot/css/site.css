@@ -316,6 +316,12 @@ section > p + .codigos { margin-top: 14px; }
 .ir-ao-carrinho[hidden] { display: none; }
 .comprovante + .tot { margin: 14px 0; }
 dialog h2 { margin-bottom: 14px; }
+.afastado { margin-top: 28px; }
+.list + p, .list + p + h2, section > .btn + h2, section > p + .list { margin-top: 14px; }
+section > label + .row { margin-top: 10px; }
+section > h2:not(:first-child) { margin-top: 28px; }
+.conta { flex-wrap: wrap; }
+.conta form { flex-basis: 100%; gap: 6px; }
 .junto { white-space: nowrap; }
 .rodape { margin: 14px 0; }
 a.l { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; text-underline-offset: 3px; }

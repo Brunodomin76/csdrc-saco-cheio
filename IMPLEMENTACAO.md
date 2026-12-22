@@ -420,7 +420,7 @@ CREATE INDEX auditoria_data ON auditoria (loja_id, criado_em DESC);
 Duas pessoas podem vender o mesmo item no mesmo segundo. Cada operação abre uma transação e bloqueia as linhas sempre nesta ordem, para evitar travamento mútuo:
 
 1. **Caixa aberto:** `FOR SHARE` em venda e recebimento; `FOR UPDATE` em retirada, estorno e fechamento.
-2. **Cliente:** `FOR UPDATE` no fiado, para duas vendas não passarem juntas do limite.
+2. **Cliente:** `FOR UPDATE` em toda venda com cliente, para duas vendas não passarem juntas do limite de fiado nem errarem a estimativa da ração.
 3. **Venda, entrega ou conta:** `FOR UPDATE` antes de estornar, concluir ou quitar, para a ação não ocorrer duas vezes.
 4. **Lotes:** `FOR UPDATE`, ordenados por produto, validade e `id`.
 
@@ -487,6 +487,7 @@ Depois de um POST com sucesso, redirecione, para que atualizar a página não re
 ### Dados pessoais
 
 - Só nome, telefone, endereço e histórico necessário. Num pedido de exclusão, torne o cadastro anônimo e mantenha os valores das vendas. Confirme prazos de guarda com a contabilidade da loja.
+- A auditoria não guarda nome, telefone nem endereço de cliente, só o número do cadastro: ela não pode ser apagada.
 - O sistema não recebe nem guarda dados de cartão.
 
 ### Crescimento
@@ -548,6 +549,6 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 - [x] Etapa 1: base e acesso
 - [x] Etapa 2: produtos e estoque
 - [x] Etapa 3: vendas e caixa
-- [ ] Etapa 4: clientes, fiado e entregas
+- [x] Etapa 4: clientes, fiado e entregas
 - [ ] Etapa 5: início e financeiro
 - [ ] Etapa 6: produção

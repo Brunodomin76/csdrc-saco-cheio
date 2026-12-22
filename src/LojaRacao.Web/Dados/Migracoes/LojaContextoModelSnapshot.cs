@@ -85,6 +85,169 @@ namespace LojaRacao.Web.Dados.Migracoes
                         });
                 });
 
+            modelBuilder.Entity("LojaRacao.Web.Dados.Cliente", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("ativo");
+
+                    b.Property<string>("Endereco")
+                        .HasColumnType("text")
+                        .HasColumnName("endereco");
+
+                    b.Property<decimal>("Limite")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("limite");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nome");
+
+                    b.Property<string>("Telefone")
+                        .HasColumnType("text")
+                        .HasColumnName("telefone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("cliente", null, t =>
+                        {
+                            t.HasCheckConstraint("cliente_limite_check", "limite >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.ContaFinanceira", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTimeOffset?>("CanceladaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelada_em");
+
+                    b.Property<long?>("ClienteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("descricao");
+
+                    b.Property<string>("Fornecedor")
+                        .HasColumnType("text")
+                        .HasColumnName("fornecedor");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<DateTimeOffset?>("QuitadaEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("quitada_em");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tipo");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("valor");
+
+                    b.Property<DateOnly>("Vencimento")
+                        .HasColumnType("date")
+                        .HasColumnName("vencimento");
+
+                    b.Property<long?>("VendaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("venda_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "ClienteId");
+
+                    b.HasIndex("LojaId", "VendaId");
+
+                    b.HasIndex("LojaId", "Tipo", "Vencimento")
+                        .HasDatabaseName("conta_aberta")
+                        .HasFilter("quitada_em IS NULL AND cancelada_em IS NULL");
+
+                    b.ToTable("conta", null, t =>
+                        {
+                            t.HasCheckConstraint("conta_tipo_check", "tipo IN ('pagar','receber')");
+
+                            t.HasCheckConstraint("conta_valor_check", "valor > 0");
+                        });
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Entrega", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Endereco")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("endereco");
+
+                    b.Property<DateTimeOffset?>("EntregueEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entregue_em");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<DateTimeOffset?>("SaiuEm")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("saiu_em");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<long>("VendaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("venda_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "VendaId")
+                        .IsUnique();
+
+                    b.ToTable("entrega", null, t =>
+                        {
+                            t.HasCheckConstraint("entrega_status_check", "status IN ('separar','em_rota','entregue','cancelada')");
+                        });
+                });
+
             modelBuilder.Entity("LojaRacao.Web.Dados.Loja", b =>
                 {
                     b.Property<long>("Id")
@@ -197,6 +360,10 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .HasColumnType("bigint")
                         .HasColumnName("caixa_id");
 
+                    b.Property<long?>("ContaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("conta_id");
+
                     b.Property<DateTimeOffset>("CriadoEm")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -234,6 +401,8 @@ namespace LojaRacao.Web.Dados.Migracoes
 
                     b.HasIndex("LojaId", "CaixaId")
                         .HasDatabaseName("caixa_mov_caixa");
+
+                    b.HasIndex("LojaId", "ContaId");
 
                     b.HasIndex("LojaId", "UsuarioId");
 
@@ -305,6 +474,61 @@ namespace LojaRacao.Web.Dados.Migracoes
                             t.HasCheckConstraint("estoque_mov_quantidade_check", "quantidade <> 0");
 
                             t.HasCheckConstraint("estoque_mov_tipo_check", "tipo IN ('entrada','venda','baixa','abertura','estorno')");
+                        });
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Pet", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ClienteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<int?>("ConsumoGDia")
+                        .HasColumnType("integer")
+                        .HasColumnName("consumo_g_dia");
+
+                    b.Property<string>("Especie")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("especie");
+
+                    b.Property<long>("LojaId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("loja_id");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nome");
+
+                    b.Property<long?>("ProdutoId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("produto_id");
+
+                    b.Property<DateOnly?>("UltimaCompra")
+                        .HasColumnType("date")
+                        .HasColumnName("ultima_compra");
+
+                    b.Property<int?>("UltimaQtdG")
+                        .HasColumnType("integer")
+                        .HasColumnName("ultima_qtd_g");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaId", "ClienteId");
+
+                    b.HasIndex("LojaId", "ProdutoId");
+
+                    b.ToTable("pet", null, t =>
+                        {
+                            t.HasCheckConstraint("pet_consumo_g_dia_check", "consumo_g_dia > 0");
                         });
                 });
 
@@ -551,6 +775,10 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .HasColumnType("uuid")
                         .HasColumnName("chave");
 
+                    b.Property<long?>("ClienteId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("cliente_id");
+
                     b.Property<DateTimeOffset>("CriadaEm")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -598,6 +826,8 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .IsUnique()
                         .HasDatabaseName("venda_chave");
 
+                    b.HasIndex("LojaId", "ClienteId");
+
                     b.HasIndex("LojaId", "CriadaEm")
                         .HasDatabaseName("venda_data");
 
@@ -605,9 +835,11 @@ namespace LojaRacao.Web.Dados.Migracoes
 
                     b.ToTable("venda", null, t =>
                         {
+                            t.HasCheckConstraint("venda_cliente_check", "pagamento NOT IN ('fiado','entrega') OR cliente_id IS NOT NULL");
+
                             t.HasCheckConstraint("venda_desconto_check", "desconto >= 0");
 
-                            t.HasCheckConstraint("venda_pagamento_check", "pagamento IN ('dinheiro','pix','cartao')");
+                            t.HasCheckConstraint("venda_pagamento_check", "pagamento IN ('dinheiro','pix','cartao','fiado','entrega')");
 
                             t.HasCheckConstraint("venda_total_check", "total >= 0");
                         });
@@ -843,6 +1075,46 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("LojaRacao.Web.Dados.Cliente", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.ContaFinanceira", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Loja", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LojaRacao.Web.Dados.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "ClienteId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("LojaRacao.Web.Dados.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "VendaId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Entrega", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Venda", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "VendaId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LojaRacao.Web.Dados.Lote", b =>
                 {
                     b.HasOne("LojaRacao.Web.Dados.Produto", null)
@@ -861,6 +1133,12 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .HasPrincipalKey("LojaId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LojaRacao.Web.Dados.ContaFinanceira", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "ContaId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("LojaRacao.Web.Dados.Usuario", null)
                         .WithMany()
@@ -899,6 +1177,22 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("VendaItem");
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Pet", b =>
+                {
+                    b.HasOne("LojaRacao.Web.Dados.Cliente", null)
+                        .WithMany("Pets")
+                        .HasForeignKey("LojaId", "ClienteId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("LojaRacao.Web.Dados.Produto", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "ProdutoId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LojaRacao.Web.Dados.Produto", b =>
@@ -948,6 +1242,12 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .HasPrincipalKey("LojaId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LojaRacao.Web.Dados.Cliente", null)
+                        .WithMany()
+                        .HasForeignKey("LojaId", "ClienteId")
+                        .HasPrincipalKey("LojaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("LojaRacao.Web.Dados.Usuario", null)
                         .WithMany()
@@ -1023,6 +1323,11 @@ namespace LojaRacao.Web.Dados.Migracoes
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("LojaRacao.Web.Dados.Cliente", b =>
+                {
+                    b.Navigation("Pets");
                 });
 
             modelBuilder.Entity("LojaRacao.Web.Dados.Venda", b =>

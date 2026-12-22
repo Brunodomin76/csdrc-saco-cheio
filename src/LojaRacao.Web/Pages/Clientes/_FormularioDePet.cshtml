@@ -1,0 +1,23 @@
+@using LojaRacao.Web.Modulos.Clientes
+@model LojaRacao.Web.Pages.Clientes.FormularioDePet
+<form method="post" class="estreito">
+    <label>Nome do pet<input asp-for="Nome" autocomplete="off"></label>
+    <label>Espécie
+        <select asp-for="Especie">@foreach (var e in ServicoDeClientes.Especies) { <option value="@e">@e</option> }</select></label>
+    <fieldset>
+        <legend>Para avisar quando a ração acabar</legend>
+        <label>Ração
+            <select asp-for="ProdutoId">
+                <option value="">Sem ração, não avisar</option>
+                @foreach (var r in Model.Racoes) { <option value="@r.Id">@r.Nome</option> }
+            </select></label>
+        <label>Consumo por dia em gramas<input asp-for="ConsumoG" type="text" inputmode="numeric" autocomplete="off"></label>
+        <div class="f2">
+            <label>Última compra em kg<input asp-for="UltimaQtdKg" type="text" inputmode="decimal" autocomplete="off"></label>
+            <label>Data da compra<input asp-for="UltimaCompra" type="date"></label>
+        </div>
+        <p class="sm mut">Depois do cadastro, cada venda desta ração ao cliente atualiza a última compra.</p>
+    </fieldset>
+    <partial name="_Erros" />
+    <div class="row"><button class="p">Salvar</button><a class="btn" href="/clientes/@Model.RouteData.Values["id"]">Cancelar</a></div>
+</form>

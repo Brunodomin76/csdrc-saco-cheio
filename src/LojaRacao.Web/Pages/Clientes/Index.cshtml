@@ -1,4 +1,55 @@
 @page
 @model LojaRacao.Web.Pages.Clientes.IndexModel
-@{ ViewData["Title"] = "Clientes e pets"; }
-<partial name="_EmConstrucao" model="4" />
+@{
+    ViewData["Title"] = "Clientes e pets";
+    var acabando = Model.Clientes.Where(c => c.Cliente.Ativo)
+        .SelectMany(c => c.Pets.Where(p => p.Avisar).Select(p => (c.Cliente, Pet: p))).OrderBy(x => x.Pet.Dias).ToList();
+}
+<div class="head"><h1>Clientes e pets</h1><div class="row"><a class="btn p" href="/clientes/novo">Novo cliente</a></div></div>
+@if (acabando.Count > 0)
+{
+    <section class="aviso">
+        <h2>Ração acabando</h2>
+        <ul class="list">
+            @foreach (var (cliente, pet) in acabando)
+            {
+                <li><div><b>@pet.Pet.Nome</b>, de @cliente.Nome<p class="sm mut">@pet.Racao: <span class="bad">@pet.Duracao</span></p></div><a class="btn" href="/clientes/@cliente.Id#aviso" aria-label="Avisar @cliente.Nome sobre @pet.Pet.Nome">Avisar</a></li>
+            }
+        </ul>
+    </section>
+}
+@if (Model.Clientes.Count == 0)
+{
+    <p class="mut">Nenhum cliente cadastrado. Comece por Novo cliente.</p>
+}
+else
+{
+    <div class="busca"><input type="search" data-busca placeholder="Buscar cliente ou pet" aria-label="Buscar cliente ou pet"></div>
+    <table class="stack">
+        <thead><tr><th>Cliente</th><th>Pets e ração</th><th>Fiado</th><th>Ações</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model.Clientes)
+        {
+            var c = item.Cliente;
+            <tr data-q="@c.Nome @c.Telefone @string.Join(' ', item.Pets.Select(p => p.Pet.Nome))">
+                <td data-l="Cliente"><b>@c.Nome</b>@if (!c.Ativo) { <span class="sm mut">, desativado</span> }<br><span class="sm mut">@c.Telefone@if (c.Telefone is not null && c.Endereco is not null) { <br> }@c.Endereco</span></td>
+                <td data-l="Pets">
+                    @foreach (var p in item.Pets)
+                    {
+                        <div>@p.Pet.Nome@(p.Racao is null ? "" : ", " + p.Racao)@if (p.Duracao is not null) { <text>: </text><span class="@(p.Avisar ? "bad" : "mut")">@p.Duracao</span> }</div>
+                    }
+                    @if (item.Pets.Count == 0) { <span class="mut">Sem pet</span> }
+                </td>
+                <td data-l="Fiado" class="junto">@item.Deve.ToString("C")<br><span class="sm mut">limite @c.Limite.ToString("C")</span></td>
+                <td data-l="Ações"><div class="row">
+                    <a class="btn" href="/clientes/@c.Id" aria-label="Ver @c.Nome">Ver</a>
+                    @if (c.Ativo && item.JaComprou) { <a class="btn" href="/vender?cliente=@c.Id&amp;repetir=true" aria-label="Repetir a última compra de @c.Nome">Repetir compra</a> }
+                </div></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="mut" data-busca-vazia hidden>Nada encontrado.</p>
+}
+<p class="sm mut rodape">A duração é uma estimativa: o que havia em casa na última compra, dividido pelo consumo diário informado.</p>
+<p class="sm"><a href="@(Model.Todos ? "/clientes" : "/clientes?todos=true")">@(Model.Todos ? "Esconder desativados sem dívida" : "Mostrar todos os desativados")</a></p>

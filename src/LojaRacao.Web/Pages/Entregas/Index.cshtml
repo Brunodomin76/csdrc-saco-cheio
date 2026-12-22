@@ -1,4 +1,56 @@
 @page
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Estoque
 @model LojaRacao.Web.Pages.Entregas.IndexModel
 @{ ViewData["Title"] = "Entregas"; }
-<partial name="_EmConstrucao" model="4" />
+<div class="head"><h1>Entregas</h1></div>
+<partial name="_Erros" />
+<div class="cols">
+    @foreach (var (passo, titulo) in new[] { (PassosDaEntrega.Separar, "Separar"), (PassosDaEntrega.EmRota, "Em rota"), (PassosDaEntrega.Entregue, "Entregues hoje") })
+    {
+        var lista = Model.Entregas.Where(e => e.Entrega.Status == passo).ToList();
+        <div>
+            <h2>@titulo (@lista.Count)</h2>
+            @foreach (var e in lista)
+            {
+                <article>
+                    <h3>@e.Cliente</h3>
+                    <p>@e.Entrega.Endereco</p>
+                    @if (e.Telefone is not null) { <p><a class="l" href="tel:@string.Concat(e.Telefone.Where(char.IsAsciiDigit))">@e.Telefone</a></p> }
+                    <p class="sm mut">Venda @e.Entrega.VendaId: @string.Join("; ", e.Itens.Select(i => $"{Medida.Texto(i.Quantidade, i.Unidade)} de {i.Produto}"))</p>
+                    <p>
+                        @if (e.Cobrar) { <b>Receber @e.Total.ToString("C")</b> }
+                        else if (e.Recebido is not null) { <span class="good">Recebido em @e.Recebido: @e.Total.ToString("C")</span> }
+                        else if (e.Pagamento == Pagamentos.Fiado) { <text>Fiado, não cobrar</text> }
+                        else { <span class="good">Já pago, não cobrar</span> }
+                    </p>
+                    @if (passo == PassosDaEntrega.Separar)
+                    {
+                        <form method="post" asp-page-handler="Sair"><input type="hidden" name="id" value="@e.Entrega.Id"><button class="p">Saiu para entrega</button></form>
+                    }
+                    else if (passo == PassosDaEntrega.EmRota)
+                    {
+                        <form method="post" asp-page-handler="Concluir">
+                            <input type="hidden" name="id" value="@e.Entrega.Id">
+                            @if (e.Cobrar)
+                            {
+                                <span class="sm">Entregue e recebido em:</span>
+                                <div class="pay">
+                                    @foreach (var (meio, rotulo) in Meios.Rotulos)
+                                    {
+                                        <button name="meio" value="@meio" data-confirma="Confirmar que entregou e recebeu @e.Total.ToString("C") em @rotulo? Não dá para desfazer.">@rotulo</button>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <button class="p" data-confirma="Confirmar a entrega para @e.Cliente? Não dá para desfazer.">Entregue</button>
+                            }
+                        </form>
+                    }
+                </article>
+            }
+            @if (lista.Count == 0) { <p class="mut">Nenhuma.</p> }
+        </div>
+    }
+</div>

@@ -52,8 +52,7 @@ public static class Politicas
         [PodeVerCustos] = SoGerencia,
         [PodeCuidarDeClientes] = Atendimento,
         [PodeMudarLimiteDeFiado] = SoGerencia,
-        // A loja ainda vai dizer se o Balcão recebe fiado (seção 12). Até lá, só a Gerência.
-        [PodeReceberFiado] = SoGerencia,
+        [PodeReceberFiado] = Atendimento,
         [PodeCuidarDeEntregas] = Todos,
         [PodeVerFinanceiro] = SoGerencia,
         [PodeVerHistorico] = SoGerencia,

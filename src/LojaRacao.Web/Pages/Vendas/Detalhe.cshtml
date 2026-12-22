@@ -24,6 +24,8 @@
 }
 <div class="estreito">
     <p class="mut">@Model.Loja, @Model.Hora(v.CriadaEm), por @d.Pessoa</p>
+    @if (d.Cliente is not null) { <p>Cliente: <a href="/clientes/@v.ClienteId">@d.Cliente</a></p> }
+    @if (d.Entrega is not null) { <p>Entrega: @PassosDaEntrega.Rotulos[d.Entrega.Status].ToLowerInvariant(), @d.Entrega.Endereco</p> }
     <ul class="list comprovante">
         @foreach (var i in d.Itens)
         {
@@ -31,14 +33,22 @@
         }
         @if (v.Desconto > 0) { <li><div>Desconto</div><span>−@v.Desconto.ToString("C")</span></li> }
     </ul>
-    <div class="tot"><span>@Meios.Rotulos[v.Pagamento]</span><span class="big">@v.Total.ToString("C")</span></div>
+    <div class="tot"><span>@Pagamentos.Rotulos[v.Pagamento]</span><span class="big">@v.Total.ToString("C")</span></div>
+    @if (d.Conta is { } conta)
+    {
+        <p>@(conta.CanceladaEm is not null ? "Fiado cancelado." : conta.QuitadaEm is { } quando ? $"Fiado pago em {Model.Hora(quando)}." : $"Fiado para pagar até {conta.Vencimento:dd/MM/yyyy}.")</p>
+    }
     <p class="mut">Comprovante sem valor fiscal.</p>
 </div>
 @if (Model.PodeEstornar && v.EstornadaEm is null)
 {
     <section class="estreito nao-imprime">
         <h2>Estornar</h2>
-        <p class="mut">Os itens voltam ao estoque e @v.Total.ToString("C") saem do caixa aberto, em @Meios.Rotulos[v.Pagamento]. Não dá para desfazer.</p>
+        <p class="mut">Os itens voltam ao estoque.
+            @foreach (var (meio, valor) in d.Recebido) { <text>Saem @valor.ToString("C") do caixa aberto, em @Meios.Rotulos[meio]. </text> }
+            @if (d.Conta is { QuitadaEm: null }) { <text>O fiado em aberto é cancelado. </text> }
+            @if (d.Entrega is { Status: not PassosDaEntrega.Entregue }) { <text>A entrega é cancelada. </text> }
+            Não dá para desfazer.</p>
         <form method="post">
             <label>Justificativa, com pelo menos 10 caracteres<textarea name="justificativa" rows="3" required>@Model.Justificativa</textarea></label>
             <partial name="_Erros" />

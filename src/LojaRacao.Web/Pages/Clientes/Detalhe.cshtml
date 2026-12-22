@@ -1,0 +1,76 @@
+@page "/clientes/{id:long}"
+@using LojaRacao.Web.Dados
+@model LojaRacao.Web.Pages.Clientes.DetalheModel
+@{
+    var d = Model.Detalhe;
+    var c = d.Cliente;
+    ViewData["Title"] = c.Nome;
+}
+<div class="head">
+    <h1>@c.Nome</h1>
+    <div class="row">
+        @if (c.Ativo)
+        {
+            <a class="btn p" href="/vender?cliente=@c.Id">Vender</a>
+            @if (d.JaComprou) { <a class="btn" href="/vender?cliente=@c.Id&amp;repetir=true">Repetir compra</a> }
+        }
+        <a class="btn" href="/clientes/@c.Id/editar">Editar</a>
+    </div>
+</div>
+<partial name="_Erros" />
+@if (!c.Ativo) { <p class="aviso">Cliente desativado: não aparece na venda.</p> }
+<p>@(c.Telefone ?? "Sem telefone")<br>@(c.Endereco ?? "Sem endereço: não dá para entregar")</p>
+<div class="two iguais afastado">
+    <section>
+        <h2>Pets</h2>
+        @if (d.Pets.Count > 0)
+        {
+            <ul class="list">
+                @foreach (var p in d.Pets)
+                {
+                    <li><div><b>@p.Pet.Nome</b>, @p.Pet.Especie
+                        <p class="sm mut">@(p.Racao is null ? "Sem ração informada" : $"{p.Racao}, {p.Pet.ConsumoGDia:#,##0} g por dia")</p>
+                        @if (p.Duracao is not null) { <p class="sm @(p.Avisar ? "bad" : "mut")">Ração @p.Duracao</p> }</div>
+                        <a class="btn" href="/clientes/@c.Id/pets/@p.Pet.Id" aria-label="Editar @p.Pet.Nome">Editar</a></li>
+                }
+            </ul>
+        }
+        <p><a class="btn" href="/clientes/@c.Id/pets/novo">Novo pet</a></p>
+        @if (Model.Mensagem is not null)
+        {
+            <h2 id="aviso">Aviso para enviar</h2>
+            <label>Mensagem<textarea id="mensagem" rows="5">@Model.Mensagem</textarea></label>
+            <div class="row"><button type="button" data-copiar="mensagem">Copiar mensagem</button><span class="sm mut" role="status" id="mensagem-copiada">O sistema não envia. Copie e cole no aplicativo de mensagens.</span></div>
+        }
+    </section>
+    <section>
+        <h2>Fiado</h2>
+        <p>Deve <b>@d.Deve.ToString("C")</b> de um limite de @c.Limite.ToString("C").</p>
+        @if (d.Contas.Count > 0)
+        {
+            <ul class="list">
+                @foreach (var conta in d.Contas)
+                {
+                    <li class="conta">
+                        <div>@if (conta.VendaId is { } venda) { <a href="/vendas/@venda">@conta.Descricao</a> } else { @conta.Descricao }
+                            <p class="sm @(conta.Vencimento < Model.Hoje ? "bad" : "mut")">@(conta.Vencimento < Model.Hoje ? "venceu" : "vence") em @conta.Vencimento.ToString("dd/MM/yyyy")</p></div>
+                        <b>@conta.Valor.ToString("C")</b>
+                        @if (Model.PodeReceber)
+                        {
+                            <form method="post" asp-page-handler="Receber">
+                                <input type="hidden" name="contaId" value="@conta.Id">
+                                <span class="sm">Recebido em:</span>
+                                <div class="pay">
+                                    @foreach (var (meio, rotulo) in Meios.Rotulos)
+                                    {
+                                        <button name="meio" value="@meio" data-confirma="Confirmar o recebimento de @conta.Valor.ToString("C") em @rotulo? Não dá para desfazer.">@rotulo</button>
+                                    }
+                                </div>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

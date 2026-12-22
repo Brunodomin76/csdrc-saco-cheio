@@ -1,0 +1,17 @@
+@model LojaRacao.Web.Pages.Clientes.FormularioDeCliente
+<form method="post" class="estreito">
+    <label>Nome<input asp-for="Nome" autocomplete="off"></label>
+    <label>Telefone<input asp-for="Telefone" type="tel" autocomplete="off"></label>
+    <label>Endereço, para entregas<input asp-for="Endereco" autocomplete="off"></label>
+    @if (Model.PodeMudarLimite)
+    {
+        <label>Limite de fiado em R$<input asp-for="Limite" type="text" inputmode="decimal" autocomplete="off"></label>
+    }
+    else
+    {
+        <p class="mut">@(Model.Editando ? $"Limite de fiado: {Model.Limite ?? 0:C}. Só a Gerência muda." : "O cliente começa sem limite de fiado. Só a Gerência define.")</p>
+    }
+    @if (Model.Editando) { <label class="chk"><input asp-for="Ativo"> Ativo</label> }
+    <partial name="_Erros" />
+    <div class="row"><button class="p">Salvar</button><a class="btn" href="@(Model.Editando ? $"/clientes/{Model.RouteData.Values["id"]}" : "/clientes")">Cancelar</a></div>
+</form>

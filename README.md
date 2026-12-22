@@ -2,7 +2,7 @@
 
 Sistema web de gestão para loja de ração: estoque por lote e validade, vendas a granel, clientes e pets, entregas, caixa e financeiro.
 
-**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco) e a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa). As demais telas aparecem no menu, mas só avisam em que etapa chegam.
+**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco), a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa) e a etapa 4 (clientes, pets, avisos de recompra, fiado e entregas). As demais telas aparecem no menu, mas só avisam em que etapa chegam.
 
 ## O que há aqui
 
@@ -45,7 +45,7 @@ C# com ASP.NET Core (Razor Pages) no .NET 10, Entity Framework Core e PostgreSQL
    dotnet run --project src/LojaRacao.Web -- criar-loja
    ```
 
-   Ou carregue uma loja fictícia, com uma pessoa de cada cargo e produtos em estoque. Só funciona no ambiente Development, e rodar de novo acrescenta o que faltar:
+   Ou carregue uma loja fictícia, com uma pessoa de cada cargo, produtos em estoque e clientes com pets. Só funciona no ambiente Development, e rodar de novo acrescenta o que faltar:
 
    ```bash
    dotnet run --project src/LojaRacao.Web -- dados-ficticios

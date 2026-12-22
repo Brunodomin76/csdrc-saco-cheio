@@ -73,7 +73,13 @@ public abstract class ComVendas(Site site) : IClassFixture<Site>
         foreach (var v in await db.Vendas.Include(v => v.Itens).AsNoTracking().ToListAsync())
         {
             Assert.Equal(v.Total, v.Itens.Sum(i => i.Total) - v.Desconto);
-            Assert.Equal(v.EstornadaEm is null ? v.Total : 0, await db.MovimentosDeCaixa.Where(m => m.VendaId == v.Id).SumAsync(m => m.Valor));
+            var recebida = v.Pagamento switch
+            {
+                Pagamentos.Fiado => await db.Contas.AnyAsync(x => x.VendaId == v.Id && x.QuitadaEm != null),
+                Pagamentos.NaEntrega => await db.Entregas.AnyAsync(x => x.VendaId == v.Id && x.Status == PassosDaEntrega.Entregue),
+                _ => true,
+            };
+            Assert.Equal(v.EstornadaEm is null && recebida ? v.Total : 0, await db.MovimentosDeCaixa.Where(m => m.VendaId == v.Id).SumAsync(m => m.Valor));
             foreach (var i in v.Itens)
                 Assert.Equal(v.EstornadaEm is null ? -i.Quantidade : 0,
                     await db.MovimentosDeEstoque.Where(m => m.VendaItemId == i.Id).SumAsync(m => m.Quantidade));

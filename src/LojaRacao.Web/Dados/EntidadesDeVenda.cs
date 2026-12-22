@@ -1,6 +1,6 @@
 namespace LojaRacao.Web.Dados;
 
-/// <summary>Meios em que o dinheiro entra no caixa. Fiado e "na entrega" chegam na etapa 4.</summary>
+/// <summary>Meios em que o dinheiro entra no caixa.</summary>
 public static class Meios
 {
     public const string Dinheiro = "dinheiro";
@@ -12,6 +12,19 @@ public static class Meios
         [Dinheiro] = "Dinheiro",
         [Pix] = "Pix",
         [Cartao] = "Cartão",
+    };
+}
+
+/// <summary>Como a venda foi combinada: num dos meios, na hora, ou para receber depois.</summary>
+public static class Pagamentos
+{
+    public const string Fiado = "fiado";
+    public const string NaEntrega = "entrega";
+
+    public static readonly IReadOnlyDictionary<string, string> Rotulos = new Dictionary<string, string>(Meios.Rotulos)
+    {
+        [Fiado] = "Fiado",
+        [NaEntrega] = "Na entrega",
     };
 }
 
@@ -38,6 +51,8 @@ public class Venda : IDaLoja
     public DateTimeOffset CriadaEm { get; set; }
     public long UsuarioId { get; set; }
     public long CaixaId { get; set; }
+    /// <summary>Obrigatório no fiado e na entrega.</summary>
+    public long? ClienteId { get; set; }
     public decimal Desconto { get; set; }
     public decimal Total { get; set; }
     public required string Pagamento { get; set; }
@@ -69,7 +84,9 @@ public class MovimentoDeCaixa : IDaLoja
     /// <summary>Negativo em retirada e estorno.</summary>
     public decimal Valor { get; set; }
     public required string Descricao { get; set; }
+    /// <summary>Preenchido em tudo o que se recebe ou devolve por uma venda, mesmo dias depois. O estorno parte daqui.</summary>
     public long? VendaId { get; set; }
+    public long? ContaId { get; set; }
     public long UsuarioId { get; set; }
     public DateTimeOffset CriadoEm { get; set; }
 }

@@ -40,6 +40,11 @@ public static class DadosFicticios
             await transacao.CommitAsync();
             fezAlgo = true;
         }
+        if (!await db.Clientes.AnyAsync())
+        {
+            await ClientesAsync(db, await servicos.GetRequiredService<ServicoDaLoja>().HojeAsync());
+            fezAlgo = true;
+        }
         return fezAlgo ? Resultado.Sucesso : Resultado.Falha("Os dados fictícios já foram carregados neste banco.");
     }
 
@@ -101,5 +106,41 @@ public static class DadosFicticios
         await Novo("Areia higiênica 4 kg", "Higiene", un, 18.90m, 11.40m, 12, null, null, ("AR3", 700, 22));
         await Novo("Shampoo neutro 500 ml", "Higiene", un, 24.90m, 14.80m, 5, null, null, ("SH1", 400, 8));
         await Novo("Coleira ajustável média", "Acessórios", un, 29.90m, 15.50m, 4, null, null, ("COL1", 3650, 6));
+    }
+
+    private static async Task ClientesAsync(LojaContexto db, DateOnly hoje)
+    {
+        var lojaId = await db.Lojas.Select(l => l.Id).SingleAsync();
+        var racoes = await db.Produtos.ToDictionaryAsync(p => p.Nome, p => p.Id);
+
+        void Novo(string nome, string telefone, string endereco, decimal limite,
+            params (string Nome, string Especie, string Racao, int ConsumoG, int Dias, int Gramas)[] pets)
+        {
+            var cliente = new Cliente { LojaId = lojaId, Nome = nome, Telefone = telefone, Endereco = endereco, Limite = limite };
+            foreach (var p in pets)
+                cliente.Pets.Add(new Pet
+                {
+                    LojaId = cliente.LojaId, Nome = p.Nome, Especie = p.Especie, ProdutoId = racoes.TryGetValue(p.Racao, out var id) ? id : null,
+                    ConsumoGDia = p.ConsumoG, UltimaCompra = hoje.AddDays(p.Dias), UltimaQtdG = p.Gramas,
+                });
+            db.Clientes.Add(cliente);
+        }
+
+        Novo("Marta Queiroz", "(00) 5555-0101", "Rua das Acácias, 120", 300m, ("Thor", "Cão", "Campo Forte cães adultos 15 kg", 430, 0, 15_000));
+        Novo("Davi Nogueira", "(00) 5555-0102", "Av. do Mercado, 88, ap. 31", 150m, ("Nina", "Gato", "Miau Bom gatos castrados 10 kg", 65, -152, 10_000));
+        Novo("Sítio Boa Vista", "(00) 5555-0103", "Estrada do Açude, km 4", 800m, ("Galinheiro", "Aves", "Postura galinhas 20 kg", 2_400, 0, 80_000));
+        Novo("Lia Fontes", "(00) 5555-0104", "Rua do Poço, 15", 0m,
+            ("Pipoca", "Cão", "Campo Forte cães, a granel", 180, -9, 2_000), ("Tico", "Pássaro", "Mistura para canário 500 g", 15, -12, 500));
+        Novo("Renan Prado", "(00) 5555-0105", "Travessa Sul, 7", 200m, ("Zeca", "Cão", "Filhote Feliz cães 10 kg", 300, 0, 10_000));
+        await db.SaveChangesAsync();
+
+        // Dívidas de antes do sistema, sem venda ligada.
+        foreach (var (nome, valor, dias) in new[] { ("Davi Nogueira", 86.40m, -4), ("Marta Queiroz", 129.90m, 6) })
+            db.Contas.Add(new ContaFinanceira
+            {
+                Tipo = TiposDeConta.Receber, ClienteId = (await db.Clientes.SingleAsync(c => c.Nome == nome)).Id,
+                Descricao = "Saldo anterior", Valor = valor, Vencimento = hoje.AddDays(dias),
+            });
+        await db.SaveChangesAsync();
     }
 }

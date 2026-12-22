@@ -1,5 +1,6 @@
 using LojaRacao.Web.Dados;
 using LojaRacao.Web.Modulos.Caixa;
+using LojaRacao.Web.Modulos.Clientes;
 using LojaRacao.Web.Modulos.Configuracoes;
 using LojaRacao.Web.Modulos.Estoque;
 using LojaRacao.Web.Seguranca;
@@ -13,22 +14,22 @@ namespace LojaRacao.Web.Modulos.Vendas;
 /// </summary>
 public record ItemPedido(long ProdutoId, int? Quantidade, decimal? Valor = null);
 
-public record Pedido(Guid Chave, IReadOnlyList<ItemPedido> Itens, decimal Desconto, string Pagamento);
+public record Pedido(Guid Chave, IReadOnlyList<ItemPedido> Itens, decimal Desconto, string Pagamento,
+    long? ClienteId = null, bool Entregar = false);
 
 /// <param name="Repetida">A chave já tinha sido usada: esta é a venda criada antes.</param>
 public record VendaConcluida(long Id, decimal Total, bool Repetida);
 
 public record ItemVendido(string Produto, string Unidade, int Quantidade, decimal Preco, decimal Total);
 
-public record VendaDetalhada(Venda Venda, string Pessoa, IReadOnlyList<ItemVendido> Itens)
-{
-    public decimal Subtotal => Itens.Sum(i => i.Total);
-}
+/// <param name="Recebido">O que está no caixa por esta venda, por meio. Vazio depois do estorno.</param>
+public record VendaDetalhada(Venda Venda, string Pessoa, IReadOnlyList<ItemVendido> Itens,
+    string? Cliente, Entrega? Entrega, ContaFinanceira? Conta, IReadOnlyDictionary<string, decimal> Recebido);
 
-/// <summary>Bloqueios sempre na ordem da seção 7: caixa, venda e lotes.</summary>
+/// <summary>Bloqueios sempre na ordem da seção 7: caixa, cliente, venda, entrega, conta e lotes.</summary>
 public class ServicoDeVendas(
     LojaContexto db, LojaAtual atual, Auditor auditor, TimeProvider relogio,
-    ServicoDaLoja loja, ServicoDeCaixa caixas, ServicoDeEstoque estoque)
+    ServicoDaLoja loja, ServicoDeCaixa caixas, ServicoDeEstoque estoque, ServicoDeClientes clientes)
 {
     private const int MaximoDeItens = 200;
 
@@ -38,7 +39,10 @@ public class ServicoDeVendas(
         if (pedido.Chave == Guid.Empty) return (null, "Atualize a página e tente de novo.");
         if (pedido.Itens.Count == 0) return (null, "Escolha pelo menos um produto.");
         if (pedido.Itens.Count > MaximoDeItens) return (null, $"Uma venda leva até {MaximoDeItens} itens. Divida em duas.");
-        if (!Meios.Rotulos.ContainsKey(pedido.Pagamento)) return (null, "Escolha a forma de pagamento.");
+        if (!Pagamentos.Rotulos.ContainsKey(pedido.Pagamento)) return (null, "Escolha a forma de pagamento.");
+        if (pedido.ClienteId is null && pedido.Entregar) return (null, "Escolha o cliente para fazer a entrega.");
+        if (pedido.ClienteId is null && pedido.Pagamento == Pagamentos.Fiado) return (null, "Escolha o cliente para vender fiado.");
+        if (pedido.Pagamento == Pagamentos.NaEntrega && !pedido.Entregar) return (null, "Marque Entregar em casa para receber na entrega.");
         if (!Medida.EhDinheiro(pedido.Desconto)) return (null, "Confira o valor do desconto.");
 
         VendaConcluida? concluida = null;
@@ -63,10 +67,17 @@ public class ServicoDeVendas(
         // Antes do caixa: quem repete o envio depois do fechamento recebe a venda que já fez.
         if (await JaConcluidaAsync(pedido.Chave) is { } antes) return (antes, null);
         if (await caixas.BloquearAbertoParaVendaAsync() is not { } caixa) return (null, ServicoDeCaixa.Fechado);
+        Cliente? cliente = null;
+        if (pedido.ClienteId is { } clienteId)
+        {
+            cliente = await clientes.BloquearAsync(clienteId);
+            if (cliente is not { Ativo: true }) return (null, "Este cliente não está mais disponível. Atualize a página.");
+            if (pedido.Entregar && cliente.Endereco is null) return (null, $"Cadastre o endereço de {cliente.Nome} para fazer a entrega.");
+        }
 
         long[] ids = [.. pedido.Itens.Select(i => i.ProdutoId).Distinct().Order()];
         var lotes = (await estoque.BloquearLotesAsync(ids)).ToLookup(l => l.ProdutoId);
-        // De novo: um envio igual pode ter terminado enquanto este esperava os lotes. Sem isto, o segundo
+        // De novo: um envio igual pode ter terminado enquanto este esperava os bloqueios. Sem isto, o segundo
         // envio do último saco diria "sem estoque" para uma venda que deu certo.
         if (await JaConcluidaAsync(pedido.Chave) is { } agora) return (agora, null);
 
@@ -75,7 +86,7 @@ public class ServicoDeVendas(
         var venda = new Venda
         {
             LojaId = atual.Id!.Value, Chave = pedido.Chave, CriadaEm = relogio.GetUtcNow(), UsuarioId = atual.Pessoa,
-            CaixaId = caixa.Id, Desconto = pedido.Desconto, Pagamento = pedido.Pagamento,
+            CaixaId = caixa.Id, ClienteId = cliente?.Id, Desconto = pedido.Desconto, Pagamento = pedido.Pagamento,
         };
         db.Vendas.Add(venda);
 
@@ -102,19 +113,45 @@ public class ServicoDeVendas(
 
         var subtotal = venda.Itens.Sum(i => i.Total);
         if (pedido.Desconto > subtotal) return (null, "O desconto não pode passar do total da venda.");
-        var limite = (await loja.ObterAsync()).DescontoMaxPct;
+        var configuracao = await loja.ObterAsync();
+        var limite = configuracao.DescontoMaxPct;
         if (!passaDoLimite && pedido.Desconto > subtotal * limite / 100m)
             return (null, $"Desconto acima de {limite:0.##}% precisa da Gerência.");
         venda.Total = subtotal - pedido.Desconto;
         if (!Medida.EhDinheiro(venda.Total)) return (null, "O total passou do máximo de uma venda. Divida em duas.");
 
+        if (venda.Pagamento == Pagamentos.Fiado && await PassaDoLimiteAsync(cliente!, venda.Total) is { } semLimite) return (null, semLimite);
+
         await db.SaveChangesAsync();
-        // Venda com 100% de desconto não movimenta o caixa.
-        if (venda.Total > 0) caixas.Movimentar(caixa.Id, venda.Pagamento, venda.Total, $"Venda {venda.Id}", venda.Id);
+        // Venda com 100% de desconto não movimenta o caixa nem vira dívida.
+        if (venda.Total > 0 && Meios.Rotulos.ContainsKey(venda.Pagamento))
+            caixas.Movimentar(caixa.Id, venda.Pagamento, venda.Total, $"Venda {venda.Id}", venda.Id);
+        if (venda.Total > 0 && venda.Pagamento == Pagamentos.Fiado)
+            db.Contas.Add(new ContaFinanceira
+            {
+                Tipo = TiposDeConta.Receber, ClienteId = cliente!.Id, VendaId = venda.Id, Descricao = $"Venda {venda.Id}",
+                Valor = venda.Total, Vencimento = hoje.AddDays(configuracao.PrazoFiadoDias),
+            });
+        if (pedido.Entregar) db.Entregas.Add(new Entrega { VendaId = venda.Id, Endereco = cliente!.Endereco! });
+        if (cliente is not null) await clientes.RegistrarCompraAsync(cliente.Id, GramasPorProduto(venda.Itens, produtos), hoje);
         auditor.Registrar("Registrou venda", "venda", venda.Id,
-            depois: new { venda.Total, venda.Desconto, venda.Pagamento, Itens = venda.Itens.Count });
+            depois: new { venda.Total, venda.Desconto, venda.Pagamento, Itens = venda.Itens.Count, venda.ClienteId, pedido.Entregar });
         return (new(venda.Id, venda.Total, Repetida: false), null);
     }
+
+    /// <summary>Regra F1, com o cliente já bloqueado.</summary>
+    private async Task<string?> PassaDoLimiteAsync(Cliente cliente, decimal total)
+    {
+        if (cliente.Limite == 0) return $"{cliente.Nome} não tem limite de fiado. Peça à Gerência ou escolha outro pagamento.";
+        var disponivel = cliente.Limite - await clientes.DeveAsync(cliente.Id);
+        return total > disponivel ? $"Passa do limite de fiado. Disponível: {Math.Max(0, disponivel):C}." : null;
+    }
+
+    /// <summary>Só os produtos com peso conhecido, para a estimativa da ração.</summary>
+    private static Dictionary<long, long> GramasPorProduto(IEnumerable<VendaItem> itens, Dictionary<long, Produto> produtos) =>
+        itens.GroupBy(i => produtos[i.ProdutoId])
+            .Where(g => g.Key.Unidade == Unidades.Quilo || g.Key.PesoG is not null)
+            .ToDictionary(g => g.Key.Id, g => g.Sum(i => (long)i.Quantidade) * (g.Key.Unidade == Unidades.Quilo ? 1 : g.Key.PesoG!.Value));
 
     /// <summary>Regra V2. Nulo quando não serve para o produto.</summary>
     private static int? QuantidadeDe(ItemPedido item, Produto produto) => (item.Quantidade, item.Valor) switch
@@ -137,10 +174,20 @@ public class ServicoDeVendas(
                            orderby i.Id
                            select new ItemVendido(p.Nome, p.Unidade, i.Quantidade, i.Preco, i.Total)).ToListAsync();
         var pessoa = await db.Users.Where(u => u.Id == venda.UsuarioId).Select(u => u.Nome).SingleAsync();
-        return new(venda, pessoa, itens);
+        return new(venda, pessoa, itens,
+            await db.Clientes.Where(c => c.Id == venda.ClienteId).Select(c => c.Nome).SingleOrDefaultAsync(),
+            await db.Entregas.AsNoTracking().SingleOrDefaultAsync(e => e.VendaId == id),
+            await db.Contas.AsNoTracking().SingleOrDefaultAsync(c => c.VendaId == id),
+            await RecebidoAsync(id));
     }
 
-    /// <summary>Regra V8. Os itens voltam aos lotes de onde saíram e o valor sai do caixa que está aberto agora.</summary>
+    /// <summary>Soma no caixa por meio, seja da venda na hora, do fiado quitado ou da entrega.</summary>
+    private Task<Dictionary<string, decimal>> RecebidoAsync(long vendaId) =>
+        db.MovimentosDeCaixa.Where(m => m.VendaId == vendaId).GroupBy(m => m.Meio)
+            .Select(g => new { g.Key, Soma = g.Sum(m => m.Valor) }).Where(g => g.Soma != 0).ToDictionaryAsync(g => g.Key, g => g.Soma);
+
+    /// <summary>Regra V8. Os itens voltam aos lotes de onde saíram, o que já foi recebido sai do caixa aberto agora, no mesmo
+    /// meio, o fiado em aberto é cancelado e a entrega que não terminou também.</summary>
     public Task<Resultado?> EstornarAsync(long id, string justificativa) => db.EmTransacaoAsync(async () =>
     {
         // O caixa vem primeiro na ordem dos bloqueios, mas a falta da venda tem prioridade na resposta.
@@ -153,15 +200,27 @@ public class ServicoDeVendas(
         justificativa = justificativa.Trim();
         if (justificativa.Length < ServicoDeEstoque.MinimoDaJustificativa)
             return Resultado.Falha($"Escreva a justificativa com pelo menos {ServicoDeEstoque.MinimoDaJustificativa} caracteres.");
-        if (venda.Pagamento == Meios.Dinheiro && await caixas.EsperadoAsync(caixa) is var gaveta && gaveta < venda.Total)
-            return Resultado.Falha($"Há só {gaveta:C} em dinheiro no caixa, e o estorno devolve {venda.Total:C}.");
+
+        // Quem recebe fiado ou entrega segura o caixa antes; com ele bloqueado aqui, nada mais entra por esta venda.
+        var recebido = await RecebidoAsync(id);
+        var devolver = recebido.GetValueOrDefault(Meios.Dinheiro);
+        if (devolver > 0 && await caixas.EsperadoAsync(caixa) is var gaveta && gaveta < devolver)
+            return Resultado.Falha($"Há só {gaveta:C} em dinheiro no caixa, e o estorno devolve {devolver:C}.");
+
+        var agora = relogio.GetUtcNow();
+        var entrega = await db.Entregas
+            .FromSql($"SELECT * FROM entrega WHERE loja_id = {atual.Id} AND venda_id = {id} FOR UPDATE").SingleOrDefaultAsync();
+        if (entrega is { Status: not PassosDaEntrega.Entregue }) entrega.Status = PassosDaEntrega.Cancelada;
+        var conta = await db.Contas
+            .FromSql($"SELECT * FROM conta WHERE loja_id = {atual.Id} AND venda_id = {id} FOR UPDATE").SingleOrDefaultAsync();
+        if (conta is { QuitadaEm: null }) conta.CanceladaEm = agora;
 
         await estoque.DevolverAsync(await db.ItensDeVenda.Where(i => i.VendaId == id).ToListAsync());
-        if (venda.Total > 0) caixas.Movimentar(caixa.Id, venda.Pagamento, -venda.Total, $"Estorno da venda {id}", id);
-        venda.EstornadaEm = relogio.GetUtcNow();
+        foreach (var (meio, valor) in recebido) caixas.Movimentar(caixa.Id, meio, -valor, $"Estorno da venda {id}", id, conta?.Id);
+        venda.EstornadaEm = agora;
         venda.EstornoMotivo = justificativa;
         auditor.Registrar("Estornou venda", "venda", id,
-            depois: new { venda.Total, venda.Pagamento, CaixaId = caixa.Id }, justificativa: justificativa);
+            depois: new { venda.Total, venda.Pagamento, Devolvido = recebido, CaixaId = caixa.Id }, justificativa: justificativa);
         return Resultado.Sucesso;
     });
 }
