@@ -538,7 +538,7 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 - [ ] O Balcão pode receber fiado?
 - [ ] O limite de 5% de desconto e o prazo de 30 dias do fiado servem?
 - [ ] Vende medicamentos ou outros produtos com controle próprio?
-- [ ] Há produto sem validade, como coleira? Se sim, a validade precisa ser opcional por categoria.
+- [x] Há produto sem validade, como coleira? Decidido em 22/12/2026: a validade continua obrigatória para todos os produtos (regra E5).
 - [ ] Quem cuida da hospedagem e do suporte?
 - [ ] Qual é o investimento e a data de início?
 
