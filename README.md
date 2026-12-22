@@ -6,6 +6,7 @@ Sistema web de gestão para loja de ração: estoque por lote e validade, vendas
 
 ## O que há aqui
 
+- [`GUIA.md`](GUIA.md): **comece aqui.** Como rodar em casa, o que fazer se der erro, decisões e o que falta.
 - `src/LojaRacao.Web/`: o sistema.
 - `testes/LojaRacao.Testes/`: testes automáticos, sobre um PostgreSQL real.
 - [`producao/`](producao/README.md): como publicar, atualizar, fazer backup e restaurar.
