@@ -265,7 +265,7 @@ Margem bruta = vendas menos custo dos itens vendidos. Não desconta aluguel, sal
 | Ver custo e margem | Sim | Só o custo que digita na entrada | Não |
 | Clientes e pets | Sim | Sim | Não |
 | Mudar limite de fiado | Sim | Não | Não |
-| Receber fiado | Sim | A confirmar com a loja | Não |
+| Receber fiado | Sim | Sim | Não |
 | Entregas | Sim | Sim | Sim |
 | Financeiro, histórico, usuários, configuração da loja | Sim | Não | Não |
 
@@ -535,7 +535,7 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 
 - [ ] Quantos produtos, clientes e usuários existem hoje?
 - [ ] Há planilha ou sistema de onde importar cadastros?
-- [ ] O Balcão pode receber fiado?
+- [x] O Balcão pode receber fiado? Decidido em 22/12/2026: sim. Mudar o limite de fiado continua só com a Gerência.
 - [ ] O limite de 5% de desconto e o prazo de 30 dias do fiado servem?
 - [ ] Vende medicamentos ou outros produtos com controle próprio?
 - [x] Há produto sem validade, como coleira? Decidido em 22/12/2026: a validade continua obrigatória para todos os produtos (regra E5).
