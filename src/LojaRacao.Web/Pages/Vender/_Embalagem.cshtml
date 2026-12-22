@@ -1,0 +1,16 @@
+@using LojaRacao.Web.Dados
+@model Produto
+@{
+    var cor = Model.Categoria switch
+    {
+        "Gatos" => "#b3201d", "Aves" => "#1c6b3a", "Higiene" => "#5b6478", "Acessórios" => "#7a4a12", _ => "#17408b",
+    };
+}
+@if (Model.Unidade == Unidades.Quilo)
+{
+    <svg viewBox="0 0 90 100" aria-hidden="true"><path d="M20 38h50l-6 54H26z" fill="@cor"/><path d="M57 38h13l-6 54H54z" fill="#0003"/><path d="M17 38q5-20 17-17 8-12 20-3 15-2 19 20z" fill="#e2a416"/><path d="M28 32h5M41 26h5M52 31h5M37 34h4" stroke="#8d5c05" stroke-width="3" stroke-linecap="round"/><rect x="33" y="54" width="24" height="18" rx="2" fill="#fff"/><text x="45" y="67" text-anchor="middle" font-size="12" font-weight="700" fill="#141b2b">kg</text></svg>
+}
+else
+{
+    <svg viewBox="0 0 90 100" aria-hidden="true"><path d="M17 8h56l-4 9c8 23 8 54 3 76H18c-5-22-5-53 3-76z" fill="@cor"/><path d="M62 8h11l-4 9c8 23 8 54 3 76H61c5-25 4-55-2-76z" fill="#0003"/><path d="M20 15h50" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 3"/><ellipse cx="44" cy="55" rx="19" ry="21" fill="#fff"/><path d="M34 49h20M34 56h20M34 63h13" stroke="@cor" stroke-width="4"/></svg>
+}

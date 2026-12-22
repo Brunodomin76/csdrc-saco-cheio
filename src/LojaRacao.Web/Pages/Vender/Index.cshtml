@@ -1,4 +1,70 @@
 @page
+@using LojaRacao.Web.Dados
+@using LojaRacao.Web.Modulos.Estoque
 @model LojaRacao.Web.Pages.Vender.IndexModel
-@{ ViewData["Title"] = "Vender"; }
-<partial name="_EmConstrucao" model="3" />
+@{
+    ViewData["Title"] = "Vender";
+    var categorias = Model.Produtos.Select(p => p.Produto.Categoria).Distinct().Order(StringComparer.CurrentCulture).ToList();
+}
+<div class="head"><h1>Vender</h1></div>
+@if (!Model.CaixaAberto)
+{
+    <p class="aviso"><b>O caixa está fechado.</b> Para vender, <a href="/caixa">abra o caixa</a>.</p>
+}
+<div class="two" id="venda" data-pessoa="@Model.PessoaId">
+    <div>
+        <div class="busca"><input type="search" id="busca-venda" placeholder="Buscar produto" aria-label="Buscar produto"></div>
+        <div class="row seg" id="categorias">
+            <button type="button" data-categoria="" aria-pressed="true">Todos</button>
+            @foreach (var c in categorias) { <button type="button" data-categoria="@c" aria-pressed="false">@c</button> }
+        </div>
+        <div class="goods">
+            @foreach (var item in Model.Produtos)
+            {
+                var p = item.Produto;
+                var quilo = p.Unidade == Unidades.Quilo;
+                <button type="button" data-produto="@p.Id" data-nome="@p.Nome" data-categoria="@p.Categoria" data-unidade="@p.Unidade"
+                        data-centavos="@((long)(p.Preco * 100))" data-saldo="@item.Disponivel" disabled="@(item.Disponivel == 0)">
+                    <partial name="_Embalagem" model="p" />
+                    <span>@p.Nome</span>
+                    <b>@p.Preco.ToString("C")@(quilo ? "/kg" : "")</b>
+                    <span class="sm @(item.AbaixoDoMinimo ? "bad" : "mut")">@(item.Disponivel > 0 ? Medida.Texto(item.Disponivel, p.Unidade) + " em estoque" : "Sem estoque")</span>
+                </button>
+            }
+        </div>
+        <p class="mut" id="busca-vazia" hidden>Nenhum produto encontrado.</p>
+    </div>
+    <form class="cart" id="carrinho" method="post">
+        <h2>Carrinho</h2>
+        <p class="mut" id="carrinho-vazio">Toque num produto para começar. Ração a granel pode ser vendida por peso ou por valor.</p>
+        <ul class="list" id="itens" hidden></ul>
+        <label>Desconto em R$<input id="desconto" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+        <div class="pay" role="group" aria-label="Pagamento">
+            @foreach (var (meio, rotulo) in Meios.Rotulos)
+            {
+                <button type="button" data-pagamento="@meio" aria-pressed="false">@rotulo</button>
+            }
+        </div>
+        <div class="tot"><span>Total</span><span class="big" id="total" aria-live="polite">R$ 0,00</span></div>
+        <p class="bad" id="erro" role="alert" hidden></p>
+        <button class="p" id="concluir" disabled>Concluir venda</button>
+    </form>
+</div>
+<a class="btn p ir-ao-carrinho" id="ir-ao-carrinho" href="#carrinho" hidden></a>
+<dialog id="granel" aria-labelledby="granel-nome">
+    <h2 id="granel-nome"></h2>
+    <form method="dialog">
+        <p class="mut" id="granel-preco"></p>
+        <div class="f2">
+            <label>Peso em kg<input id="granel-kg" type="text" inputmode="decimal" autocomplete="off"></label>
+            <label>Valor em R$<input id="granel-valor" type="text" inputmode="decimal" autocomplete="off"></label>
+        </div>
+        <div class="row">
+            <button type="button" data-peso="1">1 kg</button><button type="button" data-peso="2">2 kg</button><button type="button" data-peso="5">5 kg</button>
+        </div>
+        <p id="granel-conta" class="mut" aria-live="polite"></p>
+        <p class="bad" id="granel-erro" role="alert" hidden></p>
+        <div class="row"><button class="p">Adicionar</button><button type="button" id="granel-cancelar">Cancelar</button></div>
+    </form>
+</dialog>
+@section Scripts { <script src="~/js/vender.js" defer></script> }

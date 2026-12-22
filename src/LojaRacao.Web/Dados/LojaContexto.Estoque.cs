@@ -69,6 +69,10 @@ public partial class LojaContexto
                 .HasForeignKey(m => new { m.LojaId, m.UsuarioId })
                 .HasPrincipalKey(u => new { u.LojaId, u.Id })
                 .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(m => m.VendaItem).WithMany()
+                .HasForeignKey(m => new { m.LojaId, m.VendaItemId })
+                .HasPrincipalKey(i => new { i.LojaId, i.Id })
+                .OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(m => new { m.LojaId, m.LoteId }).HasDatabaseName("estoque_mov_lote");
             e.HasQueryFilter(m => m.LojaId == LojaId);
         });

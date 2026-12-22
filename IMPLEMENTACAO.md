@@ -547,7 +547,7 @@ Nota fiscal, integração com maquininha, balança ou banco, envio automático d
 - [ ] Protótipo aprovado pela loja
 - [x] Etapa 1: base e acesso
 - [x] Etapa 2: produtos e estoque
-- [ ] Etapa 3: vendas e caixa
+- [x] Etapa 3: vendas e caixa
 - [ ] Etapa 4: clientes, fiado e entregas
 - [ ] Etapa 5: início e financeiro
 - [ ] Etapa 6: produção

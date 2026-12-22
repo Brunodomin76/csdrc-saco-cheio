@@ -33,6 +33,10 @@ public static class Transacoes
         }
     }
 
+    /// <summary>Se a gravação falhou por repetir um valor deste índice único.</summary>
+    public static bool Repetiu(this DbUpdateException e, string indice) =>
+        e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } erro && erro.ConstraintName == indice;
+
     // O EF embrulha o erro do banco de formas diferentes na leitura e na gravação.
     private static bool PodeRepetir(Exception? e) =>
         e is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure }

@@ -308,6 +308,14 @@ form + section, p + section { margin-top: 36px; }
 section > p + form, section > p + .btn, .codigos + p, main > p + p { margin-top: 14px; }
 section > p + .codigos { margin-top: 14px; }
 .busca { max-width: 420px; margin-bottom: 14px; }
+.busca + .seg { margin-bottom: 14px; }
+.two.iguais { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.cart .list { max-height: 45vh; overflow-y: auto; }
+.two.iguais + section, div.estreito + section { margin-top: 28px; }
+.ir-ao-carrinho { position: fixed; inset: auto 16px 16px; justify-content: center; box-shadow: 0 4px 16px #0004; }
+.ir-ao-carrinho[hidden] { display: none; }
+.comprovante + .tot { margin: 14px 0; }
+dialog h2 { margin-bottom: 14px; }
 .junto { white-space: nowrap; }
 .rodape { margin: 14px 0; }
 a.l { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; text-underline-offset: 3px; }
@@ -340,4 +348,10 @@ legend { padding: 0 6px; font-weight: 600; }
 @media (max-width: 600px) {
     .f2 { grid-template-columns: minmax(0, 1fr); }
     .stack .vazia { display: none; }
+}
+
+@media print {
+    aside, .nao-imprime { display: none !important; }
+    #app { display: block; }
+    main { padding: 0; }
 }

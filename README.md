@@ -2,7 +2,7 @@
 
 Sistema web de gestão para loja de ração: estoque por lote e validade, vendas a granel, clientes e pets, entregas, caixa e financeiro.
 
-**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria) e a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco). As demais telas aparecem no menu, mas só avisam em que etapa chegam.
+**Situação:** em desenvolvimento. Prontas: a etapa 1 (login, cargos, segunda etapa, usuários, configurações da loja e auditoria), a etapa 2 (produtos, lotes, entradas, baixas e abertura de saco) e a etapa 3 (vendas em dinheiro, Pix e cartão, estorno e caixa). As demais telas aparecem no menu, mas só avisam em que etapa chegam.
 
 ## O que há aqui
 

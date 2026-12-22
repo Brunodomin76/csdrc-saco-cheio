@@ -12,5 +12,7 @@ busca?.addEventListener('input', () => {
 
 // Um toque duplo não registra duas vezes. Ao voltar pelo navegador, os botões funcionam de novo.
 const travar = sim => document.querySelectorAll('form button').forEach(b => { b.disabled = sim; });
-document.addEventListener('submit', () => setTimeout(() => travar(true)));
+document.addEventListener('submit', e => setTimeout(() => { if (!e.defaultPrevented) travar(true); }));
 addEventListener('pageshow', () => travar(false));
+
+document.querySelector('[data-imprimir]')?.addEventListener('click', () => print());

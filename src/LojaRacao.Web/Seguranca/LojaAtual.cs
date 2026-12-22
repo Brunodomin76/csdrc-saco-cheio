@@ -11,6 +11,9 @@ public class LojaAtual(IHttpContextAccessor http)
     public long? Id => definida ?? Ler(Declaracoes.Loja);
     public long? UsuarioId => pessoaDefinida ?? Ler(ClaimTypes.NameIdentifier);
 
+    /// <summary>Para registros que exigem saber quem fez.</summary>
+    public long Pessoa => UsuarioId ?? throw new InvalidOperationException("Operação sem pessoa identificada.");
+
     public void Definir(long lojaId, long? usuarioId = null) => (definida, pessoaDefinida) = (lojaId, usuarioId);
 
     private long? Ler(string tipo) =>

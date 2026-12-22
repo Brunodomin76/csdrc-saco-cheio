@@ -4,8 +4,10 @@ using System.Threading.RateLimiting;
 using LojaRacao.Web.Comandos;
 using LojaRacao.Web.Dados;
 using LojaRacao.Web.Infra;
+using LojaRacao.Web.Modulos.Caixa;
 using LojaRacao.Web.Modulos.Configuracoes;
 using LojaRacao.Web.Modulos.Estoque;
+using LojaRacao.Web.Modulos.Vendas;
 using LojaRacao.Web.Seguranca;
 using Microsoft.AspNetCore.CookiePolicy;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -28,6 +30,8 @@ servicos.AddScoped<ServicoDeAcessos>();
 servicos.AddScoped<ServicoDaLoja>();
 servicos.AddScoped<ServicoDeProdutos>();
 servicos.AddScoped<ServicoDeEstoque>();
+servicos.AddScoped<ServicoDeCaixa>();
+servicos.AddScoped<ServicoDeVendas>();
 
 servicos.AddDbContext<LojaContexto>((provedor, opcoes) => opcoes.UseNpgsql(
     provedor.GetRequiredService<IConfiguration>().GetConnectionString("Loja")

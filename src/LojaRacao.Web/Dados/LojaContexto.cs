@@ -64,6 +64,7 @@ public partial class LojaContexto(DbContextOptions<LojaContexto> opcoes, LojaAtu
         });
 
         ConfigurarEstoque(modelo);
+        ConfigurarVendas(modelo);
 
         modelo.Entity<IdentityRole<long>>().HasData(
             Cargo(1, Cargos.Gerencia, "5b0c4b1e-9d3f-4b56-8a55-0a7c1f6f3a01"),

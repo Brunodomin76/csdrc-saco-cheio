@@ -54,6 +54,9 @@ public class MovimentoDeEstoque : IDaLoja
     public required string Tipo { get; set; }
     /// <summary>Positivo entra, negativo sai.</summary>
     public int Quantidade { get; set; }
+    /// <summary>Só em venda e estorno: diz para qual lote cada item volta.</summary>
+    public long? VendaItemId { get; set; }
+    public VendaItem? VendaItem { get; set; }
     public string? Motivo { get; set; }
     public long UsuarioId { get; set; }
     public DateTimeOffset CriadoEm { get; set; }

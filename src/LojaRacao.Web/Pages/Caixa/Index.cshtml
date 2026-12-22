@@ -1,4 +1,84 @@
 @page
+@using LojaRacao.Web.Dados
 @model LojaRacao.Web.Pages.Caixa.IndexModel
-@{ ViewData["Title"] = "Caixa"; }
-<partial name="_EmConstrucao" model="3" />
+@{
+    ViewData["Title"] = "Caixa";
+    var r = Model.Resumo;
+}
+<div class="head"><h1>Caixa</h1>@if (r is { Aberto: true }) { <p class="mut">Aberto desde @Model.Hora(r.Caixa.AbertoEm)</p> }</div>
+<partial name="_Erros" />
+@if (r is not null)
+{
+    <div class="fig">
+        <div><span class="big">@r.Esperado.ToString("C")</span>@(r.Aberto ? "deve haver em dinheiro" : "era o esperado no fechamento")</div>
+        @foreach (var meio in new[] { Meios.Pix, Meios.Cartao })
+        {
+            <div><span class="big">@r.Total(meio).ToString("C")</span>em @Meios.Rotulos[meio]</div>
+        }
+    </div>
+    @if (r.Diferenca is { } diferenca)
+    {
+        <p><b>Caixa fechado em @Model.Hora(r.Caixa.FechadoEm!.Value).</b> Contado @r.Caixa.Contado!.Value.ToString("C"), diferença de <span class="@(diferenca == 0 ? "good" : "bad")">@diferenca.ToString("C")</span>. As vendas ficam bloqueadas até abrir de novo.</p>
+    }
+}
+@if (r is { Aberto: true })
+{
+    <div class="two iguais">
+        <section>
+            <h2>Retirada</h2>
+            <form method="post" asp-page-handler="Retirar">
+                <input type="hidden" name="caixaId" value="@r.Caixa.Id">
+                <label>Valor em R$<input name="valor" type="text" inputmode="decimal" autocomplete="off" value="@Model.Digitado("valor")" required></label>
+                <label>Motivo<input name="motivo" autocomplete="off" value="@Model.Digitado("motivo")" required></label>
+                <div><button>Registrar retirada</button></div>
+            </form>
+        </section>
+        <section>
+            <h2>Fechar caixa</h2>
+            <form method="post" asp-page-handler="Fechar">
+                <input type="hidden" name="caixaId" value="@r.Caixa.Id">
+                <p class="mut">Conte o dinheiro da gaveta, com o troco inicial. A diferença aparece em seguida. Caixa fechado não reabre.</p>
+                <label>Dinheiro contado em R$<input name="contado" type="text" inputmode="decimal" autocomplete="off" value="@Model.Digitado("contado")" required></label>
+                <div><button>Fechar caixa</button></div>
+            </form>
+        </section>
+    </div>
+}
+else
+{
+    <section class="estreito">
+        <h2>Abrir caixa</h2>
+        <form method="post" asp-page-handler="Abrir">
+            <label>Troco inicial em R$<input name="inicial" type="text" inputmode="decimal" autocomplete="off" value="@Model.Digitado("inicial")" required></label>
+            <div><button class="p">Abrir caixa</button></div>
+        </form>
+    </section>
+}
+@if (r is not null)
+{
+    <section>
+        <h2>Movimento @(r.Aberto ? "deste caixa" : "do último caixa")</h2>
+        <table class="stack">
+            <thead><tr><th>Quando</th><th>O quê</th><th>Meio</th><th class="n">Valor</th></tr></thead>
+            <tbody>
+            @foreach (var m in r.Movimentos)
+            {
+                <tr>
+                    <td data-l="Quando">@Model.Hora(m.CriadoEm)</td>
+                    <td data-l="O quê">@if (m.VendaId is { } venda) { <a href="/vendas/@venda">@m.Descricao</a> } else { @m.Descricao }</td>
+                    <td data-l="Meio">@Meios.Rotulos[m.Meio]</td>
+                    <td data-l="Valor" class="n @(m.Valor < 0 ? "bad" : "")">@m.Valor.ToString("C")</td>
+                </tr>
+            }
+                <tr><td data-l="Quando">@Model.Hora(r.Caixa.AbertoEm)</td><td data-l="O quê">Troco inicial</td><td data-l="Meio">Dinheiro</td><td data-l="Valor" class="n">@r.Caixa.Inicial.ToString("C")</td></tr>
+            </tbody>
+        </table>
+    </section>
+}
+<section class="estreito">
+    <h2>Procurar uma venda</h2>
+    <form method="get" asp-page-handler="Venda"><input type="hidden" name="handler" value="Venda">
+        <label>Número da venda<input name="numero" inputmode="numeric" autocomplete="off" required></label>
+        <div><button>Abrir venda</button></div>
+    </form>
+</section>

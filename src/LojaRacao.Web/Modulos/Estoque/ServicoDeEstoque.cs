@@ -155,7 +155,7 @@ public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor,
         return (new(saco, granel, origem), null);
     }
 
-    // As três partes abaixo são também a base da venda. Use só dentro de uma transação.
+    // As partes abaixo são também a base da venda e do estorno. Use só dentro de uma transação.
 
     /// <summary>Bloqueia todos os lotes dos produtos, sempre na mesma ordem, para evitar travamento mútuo.</summary>
     public async Task<List<Lote>> BloquearLotesAsync(params long[] produtoIds) =>
@@ -168,31 +168,44 @@ public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor,
     /// Regra E2: tira primeiro do lote que vence antes. <paramref name="lotes"/> são os já bloqueados de um produto.
     /// Nulo, sem mudar nada, quando o saldo disponível não chega.
     /// </summary>
-    public IReadOnlyList<Consumo>? Consumir(IEnumerable<Lote> lotes, int quantidade, DateOnly hoje, string tipo)
+    public IReadOnlyList<Consumo>? Consumir(IEnumerable<Lote> lotes, int quantidade, DateOnly hoje, string tipo, VendaItem? item = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(quantidade);
         var vendaveis = Vendaveis(lotes, hoje);
-        if (vendaveis.Sum(l => (long)l.Saldo) < quantidade) return null;
+        if (Disponivel(vendaveis, hoje) < quantidade) return null;
 
         var consumos = new List<Consumo>();
         foreach (var lote in vendaveis)
         {
             if (quantidade == 0) break;
             var parte = Math.Min(lote.Saldo, quantidade);
-            Movimentar(lote, -parte, tipo);
+            Movimentar(lote, -parte, tipo, item: item);
             consumos.Add(new(lote, parte));
             quantidade -= parte;
         }
         return consumos;
     }
 
-    private void Movimentar(Lote lote, int quantidade, string tipo, string? motivo = null)
+    /// <summary>Desfaz a saída de cada item, no mesmo lote, mesmo que ele já tenha vencido.</summary>
+    public async Task DevolverAsync(List<VendaItem> itens)
+    {
+        var porId = itens.ToDictionary(i => i.Id);
+        var saidas = await db.MovimentosDeEstoque.AsNoTracking()
+            .Where(m => m.VendaItemId != null && porId.Keys.Contains(m.VendaItemId.Value) && m.Tipo == TiposDeMovimento.Venda).ToListAsync();
+        var lotes = (await BloquearLotesAsync([.. itens.Select(i => i.ProdutoId).Distinct().Order()])).ToDictionary(l => l.Id);
+        foreach (var saida in saidas)
+            Movimentar(lotes[saida.LoteId], -saida.Quantidade, TiposDeMovimento.Estorno, item: porId[saida.VendaItemId!.Value]);
+    }
+
+    private void Movimentar(Lote lote, int quantidade, string tipo, string? motivo = null, VendaItem? item = null)
     {
         lote.Saldo = checked(lote.Saldo + quantidade);
         db.MovimentosDeEstoque.Add(new MovimentoDeEstoque
         {
+            // A loja já preenchida deixa o EF ligar o movimento a um item que ainda não tem número.
+            LojaId = lote.LojaId, VendaItem = item,
             LoteId = lote.Id, Tipo = tipo, Quantidade = quantidade, Motivo = motivo, CriadoEm = relogio.GetUtcNow(),
-            UsuarioId = atual.UsuarioId ?? throw new InvalidOperationException("Movimento de estoque sem pessoa."),
+            UsuarioId = atual.Pessoa,
         });
     }
 
@@ -215,6 +228,9 @@ public class ServicoDeEstoque(LojaContexto db, LojaAtual atual, Auditor auditor,
         db.Produtos.FromSql($"""
             SELECT * FROM produto WHERE loja_id = {atual.Id} AND id = ANY({ids}) ORDER BY id FOR NO KEY UPDATE
             """).ToListAsync();
+
+    /// <summary>Regra E1.</summary>
+    public static int Disponivel(IEnumerable<Lote> lotes, DateOnly hoje) => checked(Vendaveis(lotes, hoje).Sum(l => l.Saldo));
 
     /// <summary>Regras E1 a E3: com saldo, vendável até o próprio dia da validade, na ordem de saída.</summary>
     private static List<Lote> Vendaveis(IEnumerable<Lote> lotes, DateOnly hoje) =>

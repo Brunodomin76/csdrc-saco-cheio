@@ -43,6 +43,7 @@ public partial class PermissoesTestes(Site site) : IClassFixture<Site>
     [InlineData("/usuarios/1?handler=DuasEtapas")]
     [InlineData("/estoque/produtos/novo")]
     [InlineData("/estoque/produtos/1")]
+    [InlineData("/vendas/1")]
     public async Task Envio_de_formulario_tambem_confere_o_cargo(string destino)
     {
         var (navegador, _) = await site.Entrar(Cargos.Balcao);

@@ -47,7 +47,7 @@ public class EstoqueTestes(Site site) : IClassFixture<Site>
         await site.NoBanco(c.LojaId, db => db.Lotes.Where(l => l.Id == lote).ExecuteUpdateAsync(s => s.SetProperty(l => l.Validade, data)));
     }
 
-    /// <summary>O que a venda vai fazer na etapa 3.</summary>
+    /// <summary>A saída de estoque de uma venda, sem o resto dela.</summary>
     private Task<Resultado?> Vender(Conta c, long produto, int quantidade) => site.NaLoja(c.LojaId, async s =>
     {
         var estoque = s.GetRequiredService<ServicoDeEstoque>();

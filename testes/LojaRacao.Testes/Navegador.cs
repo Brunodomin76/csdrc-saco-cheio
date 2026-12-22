@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
@@ -26,6 +27,14 @@ public partial class Navegador(HttpClient cliente)
         Assert.NotEmpty(token);
         return await cliente.PostAsync(destino ?? pagina, new FormUrlEncodedContent(
             campos.Append(("__RequestVerificationToken", token)).Select(c => KeyValuePair.Create(c.Item1, c.Item2))));
+    }
+
+    /// <summary>Como o <c>fetch</c> da tela de venda, com o token no cabeçalho.</summary>
+    public async Task<HttpResponseMessage> PostJson(string pagina, object corpo)
+    {
+        var envio = new HttpRequestMessage(HttpMethod.Post, pagina) { Content = JsonContent.Create(corpo) };
+        envio.Headers.Add("RequestVerificationToken", Token().Match(await Html(pagina)).Groups[1].Value);
+        return await cliente.SendAsync(envio);
     }
 
     /// <summary>O formulário voltou e diz o que corrigir.</summary>

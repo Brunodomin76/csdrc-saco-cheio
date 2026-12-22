@@ -25,6 +25,14 @@ public static class Medida
     public static decimal Valor(int guardado, string unidade, decimal porMedida) =>
         Centavos(Mostrar(guardado, unidade) * porMedida);
 
+    /// <summary>Quantos gramas o valor compra, no grama mais próximo. Nulo quando não dá nem um grama.</summary>
+    public static int? GramasPorValor(decimal valor, decimal precoPorQuilo)
+    {
+        if (valor <= 0 || !EhDinheiro(valor)) return null;
+        var gramas = Math.Round(valor * 1000m / precoPorQuilo, 0, MidpointRounding.AwayFromZero);
+        return gramas is >= 1 and <= Maximo * 1000m ? (int)gramas : null;
+    }
+
     public static decimal Centavos(decimal valor) => Math.Round(valor, 2, MidpointRounding.AwayFromZero);
 
     public static bool EhDinheiro(decimal valor) => valor is >= 0 and <= 9_999_999m && Centavos(valor) == valor;
