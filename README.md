@@ -15,6 +15,10 @@ Sistema web de gestão para loja de ração: estoque por lote e validade, vendas
 
 C# com ASP.NET Core (Razor Pages) no .NET 10, Entity Framework Core e PostgreSQL 18.
 
+## Abrir no Windows com dois cliques
+
+Instale o SDK do .NET 10 e o Docker Desktop, deixe o Docker aberto e abra o `rodar.cmd`. Ele liga o banco, cria as tabelas, carrega a loja de exemplo e abre o navegador. Na primeira vez, pede que você crie a senha de entrada. Para abrir de novo, use o mesmo arquivo.
+
 ## Como começar
 
 1. Instale o SDK do .NET 10 e o PostgreSQL 18.

@@ -1,0 +1,2 @@
+# O Windows precisa destes finais de linha para rodar o arquivo com dois cliques.
+*.cmd text eol=crlf
