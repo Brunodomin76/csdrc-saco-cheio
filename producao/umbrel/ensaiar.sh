@@ -58,6 +58,7 @@ entrar() {
 echo '== Instalando'
 ligar
 conferir 'sistema e banco respondem' Healthy "$(curl -sS "${https[@]}" "$base/saude")"
+conferir "aviso de ambiente de teste" 1 "$(curl -sS "${https[@]}" "$base/entrar" | grep -c "Ambiente de teste")"
 conferir 'http leva para https' https://umbrel.local:7480/entrar \
     "$(curl -sS -o /dev/null -w '%{redirect_url}' -H 'Host: umbrel.local:7480' "$base/entrar")"
 conferir 'pessoas de exemplo' 3 "$(contar usuario)"

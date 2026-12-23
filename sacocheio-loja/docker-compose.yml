@@ -15,6 +15,8 @@ services:
     environment:
       ConnectionStrings__Loja: Host=sacocheio-loja_banco_1;Database=loja;Username=loja_app;Password=${APP_SACOCHEIO_LOJA_SENHA_APP};GSS Encryption Mode=Disable
       Chaves__Pasta: /chaves
+      # Aparece na tela de entrar.
+      Ambiente__Aviso: "Ambiente de teste: não cadastre dados reais de clientes."
       # Quem abrir por http:// é levado para https:// nesta porta.
       ASPNETCORE_HTTPS_PORT: ${APP_PROXY_PORT}
       # Só o próprio Umbrel e a verificação de saúde podem dizer que o acesso veio por HTTPS.

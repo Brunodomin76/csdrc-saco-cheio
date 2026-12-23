@@ -1,5 +1,11 @@
+@inject IConfiguration Config
 @{ Layout = "_Documento"; }
 <div id="solta"><main>
     <div class="logo"><partial name="_Saco" />Saco Cheio</div>
+    @* Só aparece onde Ambiente:Aviso está definido, como no Umbrel de teste. *@
+    @if (Config["Ambiente:Aviso"] is { Length: > 0 } aviso)
+    {
+        <p class="aviso">@aviso</p>
+    }
     @RenderBody()
 </main></div>
